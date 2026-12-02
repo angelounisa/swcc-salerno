@@ -4,12 +4,14 @@ usage: python make_video.py veg_dashboard.json outdir preview|render [scene numb
   preview: the last frame of each scene as PNG (no video); render: one MP4 per scene, then joined into outdir/video_vegetazione.mp4
 """
 import json, os, sys, subprocess, textwrap, datetime as dt
+from functools import partial
+from PIL import Image
 from multiprocessing import Pool
 import numpy as np
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-import matplotlib.ticker, matplotlib.dates, matplotlib.patches
+import matplotlib.ticker, matplotlib.dates, matplotlib.patches, matplotlib.transforms
 from matplotlib.collections import LineCollection
 
 W, H, FPS, FADE = 1920, 1080, 30, 12
@@ -68,33 +70,39 @@ class Out:
 
 def base_fig(idx, n_scenes, kicker, title, note=None):
     fig = plt.figure(figsize=(W / 100, H / 100), dpi=100)
-    fig.text(80 / W, 1 - 58 / H, f'{idx:02d}  ·  {kicker.upper()}', fontsize=ff(17), color=MU, fontweight='semibold', va='baseline')
+    fig.text(80 / W, 1 - 58 / H, kicker.upper(), fontsize=ff(17), color=MU, fontweight='semibold', va='baseline')
     fig.text(80 / W, 1 - 112 / H, title, fontsize=ff(42), color=FG, fontweight='bold', va='baseline')
     fig.add_artist(plt.Line2D([80 / W, (W - 80) / W], [1 - 140 / H, 1 - 140 / H], color=LN, lw=1))
     fig.text(80 / W, 22 / H, note or 'Parcella senza vegetazione (disboscata) e parcella a leccio · versante piroclastico, Salerno · feb 2025 – lug 2026',
              fontsize=ff(14), color=MU, va='bottom')
-    for i in range(n_scenes):
-        x = (W - 80 - (n_scenes - 1 - i) * 22) / W
-        fig.add_artist(plt.Circle((x, 30 / H), 5 / H, transform=fig.transFigure, color=FG if i == idx else LN, clip_on=False))
+    progress(fig, idx, n_scenes)
     return fig
 
 
+def progress(fig, idx, n):
+    x0, x1, y = 1240 / W, (W - 80) / W, 30 / H
+    fig.add_artist(plt.Line2D([x0, x1], [y, y], color=LN, lw=3, solid_capstyle='round'))
+    fig.add_artist(plt.Line2D([x0, x0 + (x1 - x0) * (idx + 1) / n], [y, y], color=FG, lw=3, solid_capstyle='round'))
+
+
 class Comments:
-    """comments column: (tag, text); revealed one at a time"""
-    def __init__(self, fig, items, x=1300, y=180, width=540, size=21, wrap=43, gap=30):
-        self.items, self.art, yy = items, [], y
-        for tag, text in items:
-            t1 = fig.text(x / W, 1 - yy / H, tag, fontsize=ff(14), color=TAGC[tag], fontweight='bold', va='top', alpha=0)
-            lines = textwrap.fill(text, wrap)
-            t2 = fig.text(x / W, 1 - (yy + 26) / H, lines, fontsize=ff(size), color=FG, va='top', linespacing=1.38, alpha=0)
-            self.art.append((t1, t2)); yy += 26 + (lines.count('\n') + 1) * size * 1.62 + gap
-        self.bottom = yy
+    """comments: (tag, text), revealed one at a time; cols = [(x, wrap)], items placed round-robin in the columns"""
+    def __init__(self, fig, items, x=1300, y=180, width=540, size=21, wrap=43, gap=30, cols=None):
+        cols = cols or [(x, wrap)]
+        self.items, self.art, yy = items, [], [y] * len(cols)
+        for i, (tag, text) in enumerate(items):
+            c = i % len(cols); cx, cw = cols[c]
+            t1 = fig.text(cx / W, 1 - yy[c] / H, tag, fontsize=ff(14), color=TAGC[tag], fontweight='bold', va='top', alpha=0)
+            lines = textwrap.fill(text, cw)
+            t2 = fig.text(cx / W, 1 - (yy[c] + 26) / H, lines, fontsize=ff(size), color=FG, va='top', linespacing=1.38, alpha=0)
+            self.art.append((t1, t2)); yy[c] += 26 + (lines.count('\n') + 1) * size * 1.62 + gap
+        self.bottom = max(yy)
     def reveal(self, out, fig, i, read=None):
         t1, t2 = self.art[i]
         def f(p): t1.set_alpha(p); t2.set_alpha(p)
         out.tween(fig, f, 0.5)
         words = len(self.items[i][1].split())
-        out.hold(read if read is not None else max(4.0, words / 2.6 + 1.2))
+        out.hold(read if read is not None else max(4.0, words / 3.0 + 1.0))
     def all(self, out, fig):
         for i in range(len(self.items)): self.reveal(out, fig, i)
 
@@ -116,16 +124,14 @@ def legend_items(ax, items, loc='upper left', ncol=1, **kw):
 def s_title(D, out, idx, N):
     fig = plt.figure(figsize=(W / 100, H / 100), dpi=100)
     a = fig.text(120 / W, 1 - 330 / H, 'Il bosco e l\'acqua nel suolo', fontsize=ff(76), fontweight='bold', color=FG, va='baseline', alpha=0)
-    b = fig.text(120 / W, 1 - 420 / H, textwrap.fill('Contenuto d\'acqua a 15, 30/35 e 60 cm in una parcella disboscata e in una a leccio, sullo stesso versante piroclastico (Salerno), febbraio 2025 – luglio 2026', 70),
+    b = fig.text(120 / W, 1 - 420 / H, textwrap.fill('Suzione e contenuto d\'acqua a 15, 30/35 e 60 cm in una parcella disboscata e in una a leccio, sullo stesso versante piroclastico (Salerno), febbraio 2025 – luglio 2026', 70),
                  fontsize=ff(30), color=MU, va='top', linespacing=1.4, alpha=0)
-    qs = ['Entra meno acqua nel suolo del bosco?', 'Entra più tardi?', 'Quanto pesa l\'evapotraspirazione rispetto all\'intercettazione?',
-          'Quando il suolo passa da secco a umido, e con quanta pioggia?']
-    q = [fig.text(120 / W, 1 - (600 + 52 * i) / H, f'—  {s}', fontsize=ff(28), color=FG, va='top', alpha=0) for i, s in enumerate(qs)]
+    qs = [f'{i + 1}   {c}' for i, c in enumerate(CHAPTERS)]
+    q = [fig.text(120 / W, 1 - (590 + 50 * i) / H, s, fontsize=ff(27), color=FG, va='top', alpha=0) for i, s in enumerate(qs)]
     c = fig.text(120 / W, 70 / H, 'Analisi dei dati di monitoraggio TEROS 10/21 · dashboard e codice: github.com/angelounisa/swcc-salerno (v2)', fontsize=ff(17), color=MU, alpha=0)
-    for i in range(N):
-        fig.add_artist(plt.Circle(((W - 80 - (N - 1 - i) * 22) / W, 30 / H), 5 / H, transform=fig.transFigure, color=FG if i == idx else LN, clip_on=False))
+    progress(fig, idx, N)
     out.tween(fig, lambda p: (a.set_alpha(p), b.set_alpha(p)), 1.0); out.hold(1.5)
-    for t in q: out.tween(fig, lambda p, t=t: t.set_alpha(p), 0.5); out.hold(1.1)
+    for t in q: out.tween(fig, lambda p, t=t: t.set_alpha(p), 0.4); out.hold(0.6)
     out.tween(fig, lambda p: c.set_alpha(p), 0.5); out.hold(3.0)
 
 
@@ -169,7 +175,7 @@ def s_method(D, out, idx, N):
 
 def s_density(D, out, idx, N):
     S = D['states']['sensors']
-    fig = base_fig(idx, N, 'stati del suolo', 'Stato secco e stato umido: una soglia per ogni sensore')
+    fig = base_fig(idx, N, 'effetto della vegetazione · ' + 'stati del suolo', 'Stato secco e stato umido: una soglia per ogni sensore')
     axs = [ax_at(fig, 150 + j * 580, 215, 500, 420) for j in range(3)]
     pairs, labs = [('15', '15'), ('30', '35'), ('60', '60')], ['15 cm', '30 / 35 cm', '60 cm']
     H_ = []
@@ -205,7 +211,7 @@ def s_series(D, out, idx, N):
     t0 = dt.datetime.fromisoformat(ST['series_t0']); n = len(ST['series_rain'])
     t = np.array([t0 + dt.timedelta(hours=step * i) for i in range(n)])
     tn = matplotlib.dates.date2num(t)
-    fig = base_fig(idx, N, 'stati nel tempo', 'Quando il suolo passa da secco a umido, e viceversa')
+    fig = base_fig(idx, N, 'effetto della vegetazione · ' + 'stati nel tempo', 'Quando il suolo passa da secco a umido, e viceversa')
     axr = ax_at(fig, 130, 175, 1100, 110); axs = [ax_at(fig, 130, 305 + j * 215, 1100, 185) for j in range(3)]
     style(axr, None, 'pioggia\n[mm/6 h]'); axr.set_ylim(80, 0); axr.set_xlim(tn[0], tn[-1]); axr.set_xticklabels([])
     rain = np.array(ST['series_rain']); segs = [[(tn[i], 0), (tn[i], rain[i])] for i in range(n) if rain[i] > 0]; ri = [i for i in range(n) if rain[i] > 0]
@@ -251,7 +257,7 @@ def s_series(D, out, idx, N):
 def s_storage(D, out, idx, N):
     SG = D['storage_gain']; ev = [e for e in D['events'] if e['dS_NV'] is not None and e['dS_V'] is not None]
     ev = sorted(ev, key=lambda e: e['d'])
-    fig = base_fig(idx, N, 'domanda 1', 'Entra meno acqua nel suolo del bosco?')
+    fig = base_fig(idx, N, 'effetto della vegetazione · ' + 'domanda 1', 'Entra meno acqua nel suolo del bosco?')
     ax = ax_at(fig, 130, 190, 1060, 760); style(ax, 'pioggia dell\'evento [mm]', 'aumento d\'invaso 0–75 cm [mm]')
     xmax = 10 * np.ceil(max(e['P'] for e in ev) / 10); ax.set_xlim(0, xmax); ax.set_ylim(-5, xmax)
     ax.plot([0, xmax], [0, xmax], color=MU, lw=1, ls=':'); ax.text(xmax * 0.6, xmax * 0.69, 'accumulata = pioggia', color=MU, fontsize=ff(14), ha='right')
@@ -282,7 +288,7 @@ def s_storage(D, out, idx, N):
 def s_onset(D, out, idx, N):
     pairs = [('15', '15'), ('30', '35'), ('60', '60')]; labs = ['15 cm', '30 / 35 cm', '60 cm']
     PR = {p['pair']: p for p in D['pairs'] if p['subset'] == 'tutti'}
-    fig = base_fig(idx, N, 'domanda 2', 'L\'acqua entra più tardi?')
+    fig = base_fig(idx, N, 'effetto della vegetazione · ' + 'domanda 2', 'L\'acqua entra più tardi?')
     ax = ax_at(fig, 130, 200, 1060, 740); style(ax, None, 'pioggia dall\'inizio dell\'evento alla prima risposta [mm]')
     ax.set_xlim(-0.6, 2.6); ax.set_xticks([0, 1, 2]); ax.set_xticklabels(labs, fontsize=ff(18)); ax.grid(axis='x', visible=False)
     segs, ptsN, ptsV = [], [], []
@@ -317,7 +323,7 @@ def s_onset(D, out, idx, N):
 
 def s_budget(D, out, idx, N):
     B = {b['season']: b for b in D['budget']}
-    fig = base_fig(idx, N, 'domanda 3', 'Intercettazione o evapotraspirazione?')
+    fig = base_fig(idx, N, 'effetto della vegetazione · domanda 3', 'Intercettazione o evapotraspirazione?')
     ax = ax_at(fig, 130, 200, 1060, 740); style(ax, None, 'variazione d\'invaso 0–75 cm [mm]')
     cats = [('giorni di pioggia\nott–mar', 'ott–mar', 'wet'), ('giorni asciutti\nott–mar', 'ott–mar', 'dry'), ('giorni di pioggia\napr–set', 'apr–set', 'wet'), ('giorni asciutti\napr–set', 'apr–set', 'dry')]
     vals = {s: [B[k]['gain' + s + '_wet_mm'] if w == 'wet' else -B[k]['loss' + s + '_dry_mm'] for _, k, w in cats] for s in ['NV', 'V']}
@@ -340,7 +346,7 @@ def s_budget(D, out, idx, N):
 
 
 def s_loss(D, out, idx, N):
-    fig = base_fig(idx, N, 'domanda 3', 'A parità di invaso, i due suoli si asciugano allo stesso modo')
+    fig = base_fig(idx, N, 'effetto della vegetazione · domanda 3', 'A parità di invaso, i due suoli si asciugano allo stesso modo')
     axs = [ax_at(fig, 130, 220, 500, 620), ax_at(fig, 720, 220, 500, 620)]
     style(axs[0], 'invaso 0–75 cm [mm]', 'perdita d\'invaso [mm/g]'); style(axs[1], 'invaso relativo (1°–99° percentile della parcella)', None)
     axs[0].set_title('a parità di invaso assoluto', loc='left', fontsize=ff(19), color=FG, fontweight='semibold', pad=12)
@@ -372,7 +378,7 @@ def s_loss(D, out, idx, N):
 def s_spring(D, out, idx, N):
     ST = D['states']; S = ST['sensors']; step = ST['config']['series_step_h']
     t0 = dt.datetime.fromisoformat(ST['series_t0']); n = len(ST['series_rain']); t = np.array([t0 + dt.timedelta(hours=step * i) for i in range(n)])
-    fig = base_fig(idx, N, 'domanda 3', 'Dove si vede l\'evapotraspirazione del bosco')
+    fig = base_fig(idx, N, 'effetto della vegetazione · domanda 3', 'Dove si vede l\'evapotraspirazione del bosco')
     axu = ax_at(fig, 130, 215, 540, 650); style(axu, 'mese', 'prelievo diurno [mm/g], media ± e.s.')
     axu.set_title('prelievo diurno, 30/35 e 60 cm', loc='left', fontsize=ff(19), color=FG, fontweight='semibold', pad=12)
     months = [3, 4, 5, 6, 7, 8, 9, 10]; MON = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic']
@@ -424,7 +430,7 @@ def s_spring(D, out, idx, N):
 
 def s_range(D, out, idx, N):
     R = D['ranges']; pairs = ['15/15', '30/35', '60/60']; labs = ['15 cm', '30 / 35 cm', '60 cm']
-    fig = base_fig(idx, N, 'domanda 4', 'Senza vegetazione l\'escursione di θ è maggiore?')
+    fig = base_fig(idx, N, 'effetto della vegetazione · ' + 'domanda 4', 'Senza vegetazione l\'escursione di θ è maggiore?')
     ax = ax_at(fig, 130, 200, 1060, 740); style(ax, None, 'θ [m³/m³]'); ax.set_xlim(-0.6, 2.6); ax.set_xticks([0, 1, 2]); ax.set_xticklabels(labs, fontsize=ff(18)); ax.grid(axis='x', visible=False)
     q = {(r['pair'], r['site']): r for r in R}
     ax.set_ylim(min(r['q'][0] for r in R if r['pair'] in pairs) - 0.02, max(r['q'][6] for r in R if r['pair'] in pairs) + 0.02)
@@ -451,7 +457,7 @@ def s_range(D, out, idx, N):
 
 def s_state_resp(D, out, idx, N):
     ST = D['states']; S = ST['sensors']; pairs = [('15', '15'), ('30', '35'), ('60', '60')]; labs = ['15 cm', '30 / 35 cm', '60 cm']
-    fig = base_fig(idx, N, 'risposta e stato iniziale', 'Partendo secco o umido: quanti eventi rispondono, con quanta pioggia')
+    fig = base_fig(idx, N, 'effetto della vegetazione · ' + 'risposta e stato iniziale', 'Partendo secco o umido: quanti eventi rispondono, con quanta pioggia')
     axs = [ax_at(fig, 130, 220, 520, 600), ax_at(fig, 730, 220, 520, 600)]
     cell = lambda s, k, st, tg: [c for c in [r for r in S[s + k]['matrix'] if r['state'] == st][0]['cells'] if c['target'] == tg][0]
     BARS = []
@@ -486,7 +492,7 @@ def s_state_resp(D, out, idx, N):
 
 def s_model(D, out, idx, N):
     M = D['model']; summ = M['summary']; mo = M['obs']
-    fig = base_fig(idx, N, 'esperimento numerico', 'Solo intercettazione: stesso suolo, stessa pioggia, con e senza chioma')
+    fig = base_fig(idx, N, 'effetto della vegetazione · esperimento numerico', 'Solo intercettazione: stesso suolo, stessa pioggia, con e senza chioma')
     axs = [ax_at(fig, 130, 220, 510, 600), ax_at(fig, 730, 220, 510, 600)]
     style(axs[0], 'capacità del serbatoio di chioma C [mm]', 'acqua accumulata [% di quella con C = 0]'); style(axs[1], 'capacità del serbatoio di chioma C [mm]', 'pioggia in più per la risposta a 15 cm [mm]')
     xs = [r['C'] for r in summ]; xm = max(xs)
@@ -508,7 +514,7 @@ def s_model(D, out, idx, N):
 
 def s_syn(D, out, idx, N):
     M = D['model']; syn = M['synthetic']; Cex = M['C_example']; states = list(dict.fromkeys(r['state'] for r in syn)); sw = [s for s in states if s.startswith('umido')][0]; sd = [s for s in states if s.startswith('secco')][0]
-    fig = base_fig(idx, N, 'esperimento numerico', 'Pioggia intensa: quanto conta la chioma')
+    fig = base_fig(idx, N, 'effetto della vegetazione · esperimento numerico', 'Pioggia intensa: quanto conta la chioma')
     ax = ax_at(fig, 130, 210, 1000, 720); style(ax, 'intensità della pioggia [mm/h]', 'ore per arrivare vicino alla saturazione (θ*)')
     Is = sorted(set(r['I'] for r in syn)); ax.set_xscale('log'); ax.set_yscale('log'); ax.set_xticks(Is); ax.set_xticklabels([str(i) for i in Is]); ax.minorticks_off()
     ax.set_yticks([1, 2, 5, 10, 20, 50, 100]); ax.set_yticklabels(['1', '2', '5', '10', '20', '50', '100']); ax.set_xlim(0.85, 12); ax.set_ylim(0.8, 150)
@@ -534,27 +540,168 @@ def s_end(D, out, idx, N):
     def rew(s, k):
         z = [x for x in S[s + k]['transitions'] if x['to'] == 'umido' and '2025-09-01' <= x['t'] < '2026-03-01']; return z[-1]
     fig = base_fig(idx, N, 'sintesi', 'Cosa cambia il bosco nel contenuto d\'acqua del suolo')
-    items = [('Entra meno acqua', f"l'invaso cresce del {pc(SG['tutti']['frac_V'])} della pioggia nel bosco contro l'{pc(SG['tutti']['frac_NV'])} senza vegetazione; sotto circa {it(SG['tutti']['fit']['V']['P0_mm'])} mm per evento il bosco non accumula."),
+    items = [('Stesso terreno, stato idrico diverso', 'in saturazione efficace gli stessi strati seguono la stessa curva principale di drying nelle due parcelle: le differenze stanno nei flussi d\'acqua, non nella ritenzione.'),
+             ('Entra meno acqua', f"l'invaso cresce del {pc(SG['tutti']['frac_V'])} della pioggia nel bosco contro l'{pc(SG['tutti']['frac_NV'])} senza vegetazione; sotto circa {it(SG['tutti']['fit']['V']['P0_mm'])} mm per evento il bosco non accumula."),
              ('Entra più tardi', f"a 15 cm servono {it(PR['15/15']['dPon_med'])} mm di pioggia in più per la prima risposta: è l'acqua trattenuta da chioma e lettiera."),
              ('L\'intercettazione domina', 'a parità di invaso il suolo del bosco perde acqua alla stessa velocità del disboscato; il modello con la sola chioma (15–20 mm) spiega il ritardo e circa due terzi della differenza.'),
              ('L\'evapotraspirazione si vede in profondità', 'a 60 cm il bosco torna secco 4–5 settimane prima, in primavera: prelievo delle radici profonde.'),
-             ('Stati e soglie', f"in autunno il bosco esce dallo stato secco con {it(rew('V', '15')['P_since_rewet_from_mm'])} mm contro {it(rew('NV', '15')['P_since_rewet_from_mm'])} a 15 cm; con le piogge intense la chioma ritarda poco: conta lo stato iniziale.")]
+             ('Stati e soglie', f"in autunno il bosco esce dallo stato secco con {it(rew('V', '15')['P_since_rewet_from_mm'])} mm contro {it(rew('NV', '15')['P_since_rewet_from_mm'])} a 15 cm; con le piogge intense la chioma ritarda poco: conta lo stato iniziale."),
+             ('Stabilità', 'la suzione si annulla spesso a 30 e 60 cm senza vegetazione e quasi mai nel bosco: l\'effetto del bosco sulla stabilità è in profondità, non in superficie.')]
     arts = []
     for i, (h, txt) in enumerate(items):
-        y = 200 + i * 150
-        a = fig.text(110 / W, 1 - y / H, f'{i + 1}', fontsize=ff(54), color=LN, fontweight='bold', va='top', alpha=0)
-        b = fig.text(200 / W, 1 - (y + 4) / H, h, fontsize=ff(28), color=FG, fontweight='bold', va='top', alpha=0)
-        c = fig.text(200 / W, 1 - (y + 48) / H, textwrap.fill(txt, 120), fontsize=ff(22), color=FG, va='top', linespacing=1.35, alpha=0)
+        y = 180 + i * 112
+        a = fig.text(110 / W, 1 - y / H, f'{i + 1}', fontsize=ff(44), color=LN, fontweight='bold', va='top', alpha=0)
+        b = fig.text(190 / W, 1 - (y + 2) / H, h, fontsize=ff(24), color=FG, fontweight='bold', va='top', alpha=0)
+        c = fig.text(190 / W, 1 - (y + 38) / H, textwrap.fill(txt, 135), fontsize=ff(19), color=FG, va='top', linespacing=1.35, alpha=0)
         arts.append((a, b, c))
-    f2 = fig.text(110 / W, 70 / H, 'Dashboard, dati e codice: angelounisa.github.io/swcc-salerno/v2  ·  scheda «Effetto della vegetazione»', fontsize=ff(19), color=MU, alpha=0)
+    f2 = fig.text(110 / W, 62 / H, 'Dashboard, dati e codice: angelounisa.github.io/swcc-salerno/v2  ·  scheda «Effetto della vegetazione»', fontsize=ff(19), color=MU, alpha=0)
     out.frame(fig)
     for a, b, c in arts:
         out.tween(fig, lambda p, a=a, b=b, c=c: (a.set_alpha(p), b.set_alpha(p), c.set_alpha(p)), 0.5)
-        out.hold(max(4.0, len(c.get_text().split()) / 2.6 + 1.0))
+        out.hold(max(4.0, len(c.get_text().split()) / 3.0 + 1.5))
     out.tween(fig, lambda p: f2.set_alpha(p), 0.5); out.hold(4.0)
 
 
-SCENES = [s_title, s_method, s_density, s_series, s_storage, s_onset, s_budget, s_loss, s_spring, s_range, s_state_resp, s_model, s_syn, s_end]
+SHOTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shots')
+CHAPTERS = ['Dati e procedura', 'Curve di ritenzione', 'Confronto dalle misure', 'Modello numerico', 'Effetto della vegetazione', 'Sintesi']
+
+
+def compose(names, direction):
+    ims = [Image.open(os.path.join(SHOTS, n + '.png')).convert('RGB') for n in names]
+    if len(ims) == 1: return ims[0]
+    gap = 36
+    if direction == 'h':
+        h = max(i.height for i in ims); ims = [i if i.height == h else i.resize((round(i.width * h / i.height), h), Image.LANCZOS) for i in ims]
+        c = Image.new('RGB', (sum(i.width for i in ims) + gap * (len(ims) - 1), h), BG); x = 0
+        for i in ims: c.paste(i, (x, 0)); x += i.width + gap
+    else:
+        w = max(i.width for i in ims); ims = [i if i.width == w else i.resize((w, round(i.height * w / i.width)), Image.LANCZOS) for i in ims]
+        c = Image.new('RGB', (w, sum(i.height for i in ims) + gap * (len(ims) - 1)), BG); y = 0
+        for i in ims: c.paste(i, (0, y)); y += i.height + gap
+    return c
+
+
+def s_image(D, out, idx, N, chapter=None, title=None, names=None, items=None, direction='h'):
+    """a dashboard chart (screenshot of its card) revealed left to right, with comments"""
+    fig = base_fig(idx, N, chapter, title)
+    img = compose(names, direction); wide = img.width / img.height > 2.1
+    bx, by, bw, bh = (80, 172, 1760, 540) if wide else (80, 172, 1170, 830)
+    sc = min(bw / img.width, bh / img.height); w, h = int(img.width * sc), int(img.height * sc)
+    arr = np.asarray(img.resize((w, h), Image.LANCZOS))
+    x0 = bx + (bw - w) // 2 if wide else bx
+    fi = fig.figimage(arr, xo=x0, yo=H - by - h, origin='upper', zorder=1)
+    clip = matplotlib.patches.Rectangle((x0, H - by - h), 0, h, transform=matplotlib.transforms.IdentityTransform())
+    def wipe(p): clip.set_width(max(1, w * p)); fi.set_clip_path(clip)
+    wipe(0); out.frame(fig); out.tween(fig, wipe, 1.6)
+    if wide: C = Comments(fig, items, y=by + h + 34, size=20, gap=18, cols=[(80, 78), (990, 78)])
+    else:
+        cx = min(1300, x0 + w + 70); C = Comments(fig, items, x=cx, wrap=int((W - 80 - cx) / 12.3))
+    C.all(out, fig)
+
+
+def s_chapter(D, out, idx, N, num=None):
+    fig = plt.figure(figsize=(W / 100, H / 100), dpi=100)
+    a = fig.text(120 / W, 1 - 420 / H, f'{num + 1}', fontsize=ff(150), color=LN, fontweight='bold', va='baseline', alpha=0)
+    b = fig.text(120 / W, 1 - 540 / H, CHAPTERS[num], fontsize=ff(64), color=FG, fontweight='bold', va='baseline', alpha=0)
+    c = fig.text(120 / W, 1 - 610 / H, CHAPTER_SUB[num], fontsize=ff(26), color=MU, va='baseline', alpha=0)
+    progress(fig, idx, N)
+    out.tween(fig, lambda p: (a.set_alpha(p), b.set_alpha(p), c.set_alpha(p)), 0.8); out.hold(2.6)
+
+
+CHAPTER_SUB = ['', 'schede delle due parcelle: rami di essiccamento e imbibizione, isteresi, curve principali', 'suzione, θ, eventi, perdite, temperatura, meccanismi e stabilità calcolati dai dati',
+               'Richards 1D su pendio indefinito: calibrazione, verifica, analisi a eventi', 'intercettazione, evapotraspirazione, stati secco e umido, esperimento numerico', '']
+
+M_ = 'METODO'; R_ = 'RISULTATO'; K_ = 'CAUTELA'
+DASH = {
+ 'ret1': dict(chapter='curve di ritenzione', title='Rami di essiccamento e di imbibizione · senza vegetazione, 30 cm', names=['nv_dry30', 'nv_wet30'], items=[
+    (M_, 'Medie orarie. Un\'ora è di drying se in 24 ore θ cala e la suzione cresce, di wetting se succede il contrario; le altre sono escluse dal fit.'),
+    (M_, 'Curva di van Genuchten sulle mediane per classi di 0,1 decadi di suzione; intervalli da bootstrap a blocchi mensili. Le ore fuori equilibrio (sensore di suzione in ritardo) sono escluse dal wetting.'),
+    (R_, 'Drying: 1/α = 13,8 kPa, n = 1,80. Wetting: 1/α = 11,1 kPa, n = 1,52. Il wetting si basa su 921 ore contro 7949 del drying: è meno affidabile.')]),
+ 'ret2': dict(chapter='curve di ritenzione', title='Isteresi: piccola, e a tratti non fisica', names=['nv_cmp30', 'v_cmp35'], items=[
+    (M_, 'Differenza fra le curve medie dei due rami nel campo di suzione comune (fascia grigia); a sinistra senza vegetazione 30 cm, a destra vegetata 35 cm.'),
+    (R_, 'A 15 cm l\'isteresi è sotto 0,01 m³/m³. A 30 cm, fra 30 e 100 kPa, il wetting sta sopra il drying: isteresi inversa, impossibile all\'equilibrio, quindi un artefatto.'),
+    (K_, 'Ogni ciclo parte da uno stato diverso: i fit dei rami sono curve medie, non curve di stato. Come proprietà del terreno si usa la curva principale di drying.')]),
+ 'ret3': dict(chapter='curve di ritenzione', title='La serie di θ classificata per rami', names=['nv_ts30'], items=[
+    (M_, 'Ogni ora di θ a 30 cm senza vegetazione è colorata secondo il ramo: essiccamento, imbibizione o indeterminata.'),
+    (R_, 'L\'essiccamento occupa la maggior parte del periodo; l\'imbibizione è concentrata in fronti di poche ore all\'inizio degli eventi: da qui la minore affidabilità delle curve di wetting.')]),
+ 'ret4': dict(chapter='curve di ritenzione', title='Stesso terreno, stato idrico diverso', names=['seA1', 'seA2'], items=[
+    (M_, 'Inviluppo superiore dei punti di essiccamento di ogni sensore in saturazione efficace; una curva di van Genuchten comune per ogni strato.'),
+    (R_, 'Gli stessi strati seguono la stessa curva nelle due parcelle: A1 con 1/α = 7,5 kPa e n = 1,43; A2 con 1/α = 11,4 kPa e n = 1,55.'),
+    (R_, 'Le differenze fra le parcelle non stanno nella ritenzione del terreno ma nei flussi: quanta acqua entra, quanta esce e da dove.'),
+    (K_, 'Il 60 cm senza vegetazione ha una forma diversa dalla curva comune di A2 (scarto in Se 0,064 contro 0,007 con il fit proprio).')]),
+ 'ret5': dict(chapter='curve di ritenzione', title='Conducibilità dal drenaggio notturno', names=['k'], items=[
+    (M_, 'Perdita d\'invaso nelle notti senza pioggia divisa per il gradiente misurato, pendio indefinito a 28°; vale solo vicino alla saturazione.'),
+    (R_, 'K a 10–40 kPa: 0,0012 e 0,0045 cm/h senza vegetazione (piani a 22,5 e 45 cm), 0,0006 e 0,0047 cm/h nel bosco (25 e 47,5 cm).'),
+    (R_, 'In campo K cala con la suzione molto meno di quanto prevede Mualem: pendenze 0,05–0,62 invece di 1.'),
+    (K_, 'Flusso laterale o in macropori e gradiente da tre sole profondità: è un ordine di grandezza, non una curva K(s).')]),
+ 'cmp1': dict(chapter='confronto dalle misure', title='Diciotto mesi appaiati: pioggia, θ e suzione', names=['pair'], items=[
+    (M_, 'Sensori confrontati a coppie (15/15, 30/35, 60/60 cm); pioggia giornaliera in campo aperto, uguale per le due parcelle.'),
+    (R_, 'Da ottobre ad aprile la vegetata ha suzione più alta a tutte le profondità: a 60 cm in ogni ora, a 30/35 cm nell\'86% delle ore, a 15 cm nel 62%.'),
+    (R_, 'D\'estate in superficie si inverte: suzione mediana a 15 cm 665 kPa senza vegetazione, 522 nel bosco ombreggiato. In profondità resta più secco il bosco: 589 contro 321 kPa a 60 cm.')]),
+ 'cmp2': dict(chapter='confronto dalle misure', title='Quanto tempo a quale suzione', names=['dur'], items=[
+    (M_, 'Curve di durata: percentuale del tempo in cui ogni valore di suzione è superato, sulle ore con dati in entrambi i sensori della coppia.'),
+    (R_, 'Da ottobre ad aprile il tempo sotto 10 kPa, la condizione più vicina alla saturazione, è 36% contro 18% a 15 cm, 22% contro 9,4% a 30/35 cm, 20% contro 7,4% a 60 cm.')]),
+ 'cmp3': dict(chapter='confronto dalle misure', title='La risposta di θ a ogni evento di pioggia', names=['ev'], items=[
+    (M_, '42 eventi da almeno 7,5 mm: aumento di θ entro 24 ore dalla fine dell\'evento contro la pioggia cumulata.'),
+    (R_, 'A 15 cm rispondono 39 eventi su 42 senza vegetazione e 15 su 38 nel bosco; pioggia più piccola con risposta 8 contro 18 mm, ritardo mediano 8 contro 18 ore. A 60 cm 16 contro 12 eventi, stessa soglia di 33 mm.')]),
+ 'cmp4': dict(chapter='confronto dalle misure', title='Suzione minima e acqua accumulata negli eventi', names=['smin', 'inf'], items=[
+    (R_, 'La suzione minima raggiunta nell\'evento è più alta nel bosco in 41 eventi su 41 a 60 cm, in 40 su 41 a 30/35 cm, in 27 su 38 a 15 cm.'),
+    (R_, 'Nei primi 75 cm resta il 78% della pioggia senza vegetazione e il 24% nel bosco; da maggio a settembre il 55% contro il 7%.'),
+    (K_, 'L\'accumulo è un limite inferiore dell\'infiltrazione: non conta l\'acqua che supera i 75 cm.')]),
+ 'cmp5': dict(chapter='confronto dalle misure', title='Invaso e perdite nei periodi senza pioggia', names=['sto', 'loss'], items=[
+    (M_, 'Invaso 0–75 cm; perdita nei periodi di almeno 120 ore senza pioggia, escluse le prime 48: evapotraspirazione più drenaggio, non separabili dai soli dati.'),
+    (R_, 'Invaso minimo · medio · massimo: 100 · 152 · 285 mm senza vegetazione, 82 · 114 · 216 mm nel bosco.'),
+    (R_, 'Nei 27 periodi asciutti il disboscato perde 211 mm, il bosco 115: parte da un invaso più alto, quindi ha più acqua da perdere.')]),
+ 'cmp6': dict(chapter='confronto dalle misure', title='Direzione del flusso verticale', names=['gr'], items=[
+    (M_, 'Segno del gradiente di carico totale fra due sensori: dice se la componente verticale del flusso è verso il basso o verso l\'alto.'),
+    (R_, 'Ore con flusso verso il basso: 56% e 43% senza vegetazione (15–30 e 30–60 cm), 64% e 49% nel bosco.'),
+    (K_, 'Con suzioni molto alte e tre sole profondità il valore del gradiente è incerto; conta solo il segno.')]),
+ 'cmp7': dict(chapter='confronto dalle misure', title='Temperatura del suolo e dell\'aria', names=['temp'], items=[
+    (R_, 'A luglio 2025 a 15 cm il suolo del bosco è in media 22,6 °C contro 32,2 °C, con escursione giornaliera 0,9 contro 8,7 °C: la chioma quasi annulla il ciclo termico.'),
+    (R_, 'L\'aria a 40 cm dal suolo è in media 2,0 °C più fresca sotto chioma (marzo–settembre 2025). In estate il bosco protegge la superficie dall\'evaporazione.')]),
+ 'cmp8': dict(chapter='confronto dalle misure', title='Come si secca il suolo in estate', names=['ratio', 'dry'], items=[
+    (M_, 'Differenza mensile di suzione e di Se fra le parcelle; date in cui ogni profondità supera 100 e 1000 kPa.'),
+    (R_, 'I 100 kPa sono superati quasi negli stessi giorni nelle due parcelle: l\'inizio dell\'essiccamento è comandato dal clima.'),
+    (R_, 'Verso i 1000 kPa senza vegetazione il fronte secco scende dalla superficie (50–81 giorni fra 15 e 60 cm); nel bosco le profondità arrivano quasi insieme e nel 2026 prima la 35 cm, dove le radici sono di più.')]),
+ 'stab1': dict(chapter='confronto dalle misure · stabilità', title='Fattore di sicurezza con i valori misurati', names=['fs'], items=[
+    (M_, 'Pendio indefinito, β = 28°, φ′ = 38,5°, c′ = 0; superficie alla profondità di ogni sensore; contributo della suzione χ·s con χ = Se misurata.'),
+    (R_, 'Senza suzione FS = tan φ′ / tan β = 1,50 in entrambe le parcelle: cambia quanto spesso, e fino a che profondità, la suzione si annulla.')]),
+ 'stab2': dict(chapter='confronto dalle misure · stabilità', title='Quanto spesso FS si avvicina al limite', names=['fsd'], items=[
+    (R_, 'Da ottobre ad aprile χ·s è sotto 0,5 kPa nel 9,4%, 12% e 2,2% del tempo senza vegetazione (15, 30, 60 cm) e nell\'11%, 0,6% e 0% nel bosco.'),
+    (R_, 'Tempo con FS sotto 1,75: 1,7%, 12%, 5,2% senza vegetazione; 7,7%, 0,6%, 0% nel bosco. In superficie le parcelle si equivalgono, in profondità no.')]),
+ 'stab3': dict(chapter='confronto dalle misure · stabilità', title='FS minimo in ogni evento di pioggia', names=['fsev'], items=[
+    (R_, 'FS minimo sotto 1,75 in 14 eventi su 40 a 30 cm senza vegetazione contro 2 a 35 cm nel bosco; in 7 contro 0 a 60 cm.'),
+    (R_, 'L\'effetto del bosco sulla stabilità è in profondità, non in superficie.'),
+    (K_, 'Vicino alla saturazione ±2 kPa di suzione spostano FS di 0,5–2,4: il confronto solido è sulla frequenza. Superfici sotto i 60 cm, pressioni positive e rinforzo radicale non sono valutati.')]),
+ 'mod1': dict(chapter='modello numerico', title='Il modello: pendio indefinito a 28°', names=['col'], items=[
+    (M_, 'Richards 1D in forma mista, differenze finite implicite: 150 cm di copertura piroclastica (A1, A2) su dolomia fratturata, drenaggio libero alla base.'),
+    (M_, 'Curve principali di drying degli strati, conducibilità di matrice più macropori, assorbimento radicale di Feddes con le radici misurate; nel bosco la pioggia passa da un serbatoio di intercettazione.')]),
+ 'mod2': dict(chapter='modello numerico', title='Calibrazione sui periodi di drying', names=['jmNV', 'jmV'], items=[
+    (M_, 'Due fattori liberi, evapotraspirazione potenziale e K di matrice; J = errore medio in Se e in log suzione nel drying 2025, più scuro = migliore.'),
+    (R_, 'Fattore di ETP 1,40 senza vegetazione e 0,35 nel bosco, K × 3,16; J 1,68 e 1,39 nel 2025, 2,92 e 1,92 nel 2026 usato come verifica.')]),
+ 'mod3': dict(chapter='modello numerico', title='Se e suzione misurate e simulate nei due drying', names=['dwNV', 'dwV'], items=[
+    (R_, 'Il modello segue l\'essiccamento a 30 e 35 cm (RMSE Se 0,03–0,05 nel 2025); a 15 e 60 cm senza vegetazione l\'errore è maggiore (0,10–0,11).'),
+    (K_, 'Con le curve di drying il modello non riproduce l\'imbibizione: la riumidificazione dell\'autunno 2025 simulata si scosta molto dalle misure e non è mostrata.')]),
+ 'mod4': dict(chapter='modello numerico', title='Verifica con un secondo codice indipendente', names=['ver'], items=[
+    (M_, 'Tre casi risolti anche con un codice indipendente (forma in carico, griglia di 0,25 cm, integrazione BDF): linee = riferimento, cerchi = solutore del modello.'),
+    (R_, 'Con la griglia del modello lo scarto massimo sul profilo è 0,05–0,15 in log₁₀ del carico; l\'errore di bilancio resta sotto 0,002 mm.')]),
+ 'mod5': dict(chapter='modello numerico · eventi', title='Terreno in imbibizione calibrato sugli eventi', names=['ejmap'], items=[
+    (M_, 'Sui 42 eventi del disboscato: θs di imbibizione = θr + g (θs,d − θr) e K di matrice moltiplicata rispetto al drying.'),
+    (R_, 'g = 2 e K × 10: J 0,135 contro 0,196 della persistenza; l\'errore scende a 15 e 30 cm, non a 60 cm.')]),
+ 'mod6': dict(chapter='modello numerico · eventi', title='Acqua entrata nel suolo, ricavata per inversione', names=['enet', 'esize'], items=[
+    (M_, 'Per ogni evento si cerca quanta pioggia deve arrivare al suolo per riprodurre i sensori: serbatoio di capacità C e ritardo τ; il disboscato fa da controllo.'),
+    (R_, 'Sui 25 eventi validi entra nel suolo l\'8% della pioggia nel bosco contro il 63% nel disboscato (Ceff ≈ 33 mm); su 35 eventi il 23% contro il 78%.'),
+    (K_, 'Ceff (33–46 mm) supera chioma, arbusti e lettiera: comprende strato organico, stemflow ed evaporazione durante l\'evento. Il modello M7 della sezione successiva dà 15–20 mm.')]),
+}
+
+
+def chapter(n): return partial(s_chapter, num=n)
+def dash(k): return partial(s_image, **DASH[k])
+
+SCENES = ([s_title, s_method, chapter(1)] + [dash(k) for k in ['ret1', 'ret2', 'ret3', 'ret4', 'ret5']] + [chapter(2)]
+          + [dash(k) for k in ['cmp1', 'cmp2', 'cmp3', 'cmp4', 'cmp5', 'cmp6', 'cmp7', 'cmp8', 'stab1', 'stab2', 'stab3']] + [chapter(3)]
+          + [dash(k) for k in ['mod1', 'mod2', 'mod3', 'mod4', 'mod5', 'mod6']] + [chapter(4)]
+          + [s_density, s_series, s_storage, s_onset, s_budget, s_loss, s_spring, s_range, s_state_resp, s_model, s_syn, s_end])
 
 
 def run(args):

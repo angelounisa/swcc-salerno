@@ -1,0 +1,202 @@
+[
+ {
+  "kind": "scene",
+  "title": "Titolo",
+  "t": 0.0
+ },
+ {
+  "kind": "chapter",
+  "title": "Dati e procedura",
+  "t": 12.0
+ },
+ {
+  "kind": "chapter",
+  "title": "Curve di ritenzione",
+  "t": 51.5
+ },
+ {
+  "kind": "scene",
+  "title": "Rami di essiccamento e di imbibizione · senza vegetazione, 30 cm",
+  "t": 54.9
+ },
+ {
+  "kind": "scene",
+  "title": "Isteresi: piccola, e a tratti non fisica",
+  "t": 91.0
+ },
+ {
+  "kind": "scene",
+  "title": "La serie di θ classificata per rami",
+  "t": 125.2
+ },
+ {
+  "kind": "scene",
+  "title": "Stesso terreno, stato idrico diverso",
+  "t": 144.8
+ },
+ {
+  "kind": "scene",
+  "title": "Conducibilità dal drenaggio notturno",
+  "t": 184.8
+ },
+ {
+  "kind": "chapter",
+  "title": "Confronto dalle misure",
+  "t": 220.4
+ },
+ {
+  "kind": "scene",
+  "title": "Diciotto mesi appaiati: pioggia, θ e suzione",
+  "t": 223.8
+ },
+ {
+  "kind": "scene",
+  "title": "Quanto tempo a quale suzione",
+  "t": 256.9
+ },
+ {
+  "kind": "scene",
+  "title": "La risposta di θ a ogni evento di pioggia",
+  "t": 280.9
+ },
+ {
+  "kind": "scene",
+  "title": "Suzione minima e acqua accumulata negli eventi",
+  "t": 306.2
+ },
+ {
+  "kind": "scene",
+  "title": "Invaso e perdite nei periodi senza pioggia",
+  "t": 336.0
+ },
+ {
+  "kind": "scene",
+  "title": "Direzione del flusso verticale",
+  "t": 365.5
+ },
+ {
+  "kind": "scene",
+  "title": "Temperatura del suolo e dell'aria",
+  "t": 391.9
+ },
+ {
+  "kind": "scene",
+  "title": "Come si secca il suolo in estate",
+  "t": 415.6
+ },
+ {
+  "kind": "scene",
+  "title": "Fattore di sicurezza con i valori misurati",
+  "t": 447.4
+ },
+ {
+  "kind": "scene",
+  "title": "Quanto spesso FS si avvicina al limite",
+  "t": 469.7
+ },
+ {
+  "kind": "scene",
+  "title": "FS minimo in ogni evento di pioggia",
+  "t": 492.0
+ },
+ {
+  "kind": "chapter",
+  "title": "Modello numerico",
+  "t": 521.1
+ },
+ {
+  "kind": "scene",
+  "title": "Il modello: pendio indefinito a 28°",
+  "t": 524.5
+ },
+ {
+  "kind": "scene",
+  "title": "Calibrazione sui periodi di drying",
+  "t": 546.1
+ },
+ {
+  "kind": "scene",
+  "title": "Se e suzione misurate e simulate nei due drying",
+  "t": 568.4
+ },
+ {
+  "kind": "scene",
+  "title": "Verifica con un secondo codice indipendente",
+  "t": 589.4
+ },
+ {
+  "kind": "scene",
+  "title": "Terreno in imbibizione calibrato sugli eventi",
+  "t": 610.0
+ },
+ {
+  "kind": "scene",
+  "title": "Acqua entrata nel suolo, ricavata per inversione",
+  "t": 630.3
+ },
+ {
+  "kind": "chapter",
+  "title": "Effetto della vegetazione",
+  "t": 663.5
+ },
+ {
+  "kind": "scene",
+  "title": "Stato secco e stato umido: una soglia per ogni sensore",
+  "t": 666.9
+ },
+ {
+  "kind": "scene",
+  "title": "Quando il suolo passa da secco a umido, e viceversa",
+  "t": 700.0
+ },
+ {
+  "kind": "scene",
+  "title": "Entra meno acqua nel suolo del bosco?",
+  "t": 746.3
+ },
+ {
+  "kind": "scene",
+  "title": "L'acqua entra più tardi?",
+  "t": 788.8
+ },
+ {
+  "kind": "scene",
+  "title": "Intercettazione o evapotraspirazione?",
+  "t": 833.5
+ },
+ {
+  "kind": "scene",
+  "title": "A parità di invaso, i due suoli si asciugano allo stesso modo",
+  "t": 871.4
+ },
+ {
+  "kind": "scene",
+  "title": "Dove si vede l'evapotraspirazione del bosco",
+  "t": 910.4
+ },
+ {
+  "kind": "scene",
+  "title": "Senza vegetazione l'escursione di θ è maggiore?",
+  "t": 949.7
+ },
+ {
+  "kind": "scene",
+  "title": "Partendo secco o umido: quanti eventi rispondono",
+  "t": 986.5
+ },
+ {
+  "kind": "scene",
+  "title": "Solo intercettazione: stesso suolo, con e senza chioma",
+  "t": 1035.3
+ },
+ {
+  "kind": "scene",
+  "title": "Pioggia intensa: quanto conta la chioma",
+  "t": 1073.3
+ },
+ {
+  "kind": "chapter",
+  "title": "Sintesi",
+  "t": 1109.9
+ }
+]

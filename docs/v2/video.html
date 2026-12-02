@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Video: effetto della vegetazione</title>
+<title>Video riassuntivo</title>
 <style>
 :root{--bg:#f7f5f0;--fg:#1d1d1b;--muted:#6b6b66;--line:#d8d3c8;--link:#2563a8}
 @media (prefers-color-scheme: dark){:root{--bg:#161614;--fg:#ecebe6;--muted:#a3a29b;--line:#34332f;--link:#8bb7ef}}
@@ -13,31 +13,62 @@ h1{font-size:1.7rem;margin:0 0 6px}
 p{margin:6px 0 14px;color:var(--muted);max-width:90ch}
 video{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#000;display:block}
 a{color:var(--link)}
-ol{color:var(--muted);padding-left:1.3em}
+ol{list-style:none;padding:0;margin:14px 0;columns:2 320px;column-gap:32px}
+li{padding:3px 0;break-inside:avoid;color:var(--fg)} li.ch{margin-top:10px}
+li a{font-variant-numeric:tabular-nums;text-decoration:none;display:inline-block;min-width:3.2em}
 </style>
 </head>
 <body>
 <main>
-  <h1>Il bosco e l'acqua nel suolo</h1>
-  <p>Video riassuntivo delle analisi della scheda «Effetto della vegetazione»: parcella disboscata e parcella a leccio sullo stesso versante piroclastico (Salerno), febbraio 2025 – luglio 2026. Ogni scena riporta il metodo e i risultati; tutti i numeri vengono dagli stessi file della <a href="./#veg">dashboard</a>.</p>
-  <video controls preload="metadata" playsinline src="video/video_vegetazione.mp4"></video>
-  <p style="margin-top:14px">Scene:</p>
+  <h1>Il bosco e l'acqua nel suolo · video riassuntivo</h1>
+  <p>Tutte le schede della <a href="./">dashboard</a>: curve di ritenzione delle due parcelle, confronto dalle misure (suzione, θ, eventi, perdite, temperatura, meccanismi, stabilità), modello numerico ed effetto della vegetazione. Ogni scena riporta il metodo e i risultati; i numeri sono quelli della dashboard. Durata 19:45.</p>
+  <video id="v" controls preload="metadata" playsinline src="video/video_vegetazione.mp4"></video>
   <ol>
-    <li>Dati e procedura</li>
-    <li>Stato secco e stato umido: una soglia per ogni sensore</li>
-    <li>Quando il suolo passa da secco a umido, e viceversa</li>
-    <li>Entra meno acqua nel suolo del bosco?</li>
-    <li>L'acqua entra più tardi?</li>
-    <li>Intercettazione o evapotraspirazione?</li>
-    <li>A parità di invaso, i due suoli si asciugano allo stesso modo</li>
-    <li>Dove si vede l'evapotraspirazione del bosco</li>
-    <li>Senza vegetazione l'escursione di θ è maggiore?</li>
-    <li>Partendo secco o umido: quanti eventi rispondono, con quanta pioggia</li>
-    <li>Solo intercettazione: stesso suolo, stessa pioggia, con e senza chioma</li>
-    <li>Pioggia intensa: quanto conta la chioma</li>
-    <li>Sintesi</li>
+    <li><a href="#" data-t="0.0">0:00</a> Titolo</li>
+    <li class="ch"><a href="#" data-t="12.0">0:12</a> <b>Dati e procedura</b></li>
+    <li class="ch"><a href="#" data-t="51.5">0:51</a> <b>Curve di ritenzione</b></li>
+    <li><a href="#" data-t="54.9">0:54</a> Rami di essiccamento e di imbibizione · senza vegetazione, 30 cm</li>
+    <li><a href="#" data-t="91.0">1:31</a> Isteresi: piccola, e a tratti non fisica</li>
+    <li><a href="#" data-t="125.2">2:05</a> La serie di θ classificata per rami</li>
+    <li><a href="#" data-t="144.8">2:24</a> Stesso terreno, stato idrico diverso</li>
+    <li><a href="#" data-t="184.8">3:04</a> Conducibilità dal drenaggio notturno</li>
+    <li class="ch"><a href="#" data-t="220.4">3:40</a> <b>Confronto dalle misure</b></li>
+    <li><a href="#" data-t="223.8">3:43</a> Diciotto mesi appaiati: pioggia, θ e suzione</li>
+    <li><a href="#" data-t="256.9">4:16</a> Quanto tempo a quale suzione</li>
+    <li><a href="#" data-t="280.9">4:40</a> La risposta di θ a ogni evento di pioggia</li>
+    <li><a href="#" data-t="306.2">5:06</a> Suzione minima e acqua accumulata negli eventi</li>
+    <li><a href="#" data-t="336.0">5:35</a> Invaso e perdite nei periodi senza pioggia</li>
+    <li><a href="#" data-t="365.5">6:05</a> Direzione del flusso verticale</li>
+    <li><a href="#" data-t="391.9">6:31</a> Temperatura del suolo e dell'aria</li>
+    <li><a href="#" data-t="415.6">6:55</a> Come si secca il suolo in estate</li>
+    <li><a href="#" data-t="447.4">7:27</a> Fattore di sicurezza con i valori misurati</li>
+    <li><a href="#" data-t="469.7">7:49</a> Quanto spesso FS si avvicina al limite</li>
+    <li><a href="#" data-t="492.0">8:11</a> FS minimo in ogni evento di pioggia</li>
+    <li class="ch"><a href="#" data-t="521.1">8:41</a> <b>Modello numerico</b></li>
+    <li><a href="#" data-t="524.5">8:44</a> Il modello: pendio indefinito a 28°</li>
+    <li><a href="#" data-t="546.1">9:06</a> Calibrazione sui periodi di drying</li>
+    <li><a href="#" data-t="568.4">9:28</a> Se e suzione misurate e simulate nei due drying</li>
+    <li><a href="#" data-t="589.4">9:49</a> Verifica con un secondo codice indipendente</li>
+    <li><a href="#" data-t="610.0">10:10</a> Terreno in imbibizione calibrato sugli eventi</li>
+    <li><a href="#" data-t="630.3">10:30</a> Acqua entrata nel suolo, ricavata per inversione</li>
+    <li class="ch"><a href="#" data-t="663.5">11:03</a> <b>Effetto della vegetazione</b></li>
+    <li><a href="#" data-t="666.9">11:06</a> Stato secco e stato umido: una soglia per ogni sensore</li>
+    <li><a href="#" data-t="700.0">11:39</a> Quando il suolo passa da secco a umido, e viceversa</li>
+    <li><a href="#" data-t="746.3">12:26</a> Entra meno acqua nel suolo del bosco?</li>
+    <li><a href="#" data-t="788.8">13:08</a> L'acqua entra più tardi?</li>
+    <li><a href="#" data-t="833.5">13:53</a> Intercettazione o evapotraspirazione?</li>
+    <li><a href="#" data-t="871.4">14:31</a> A parità di invaso, i due suoli si asciugano allo stesso modo</li>
+    <li><a href="#" data-t="910.4">15:10</a> Dove si vede l'evapotraspirazione del bosco</li>
+    <li><a href="#" data-t="949.7">15:49</a> Senza vegetazione l'escursione di θ è maggiore?</li>
+    <li><a href="#" data-t="986.5">16:26</a> Partendo secco o umido: quanti eventi rispondono</li>
+    <li><a href="#" data-t="1035.3">17:15</a> Solo intercettazione: stesso suolo, con e senza chioma</li>
+    <li><a href="#" data-t="1073.3">17:53</a> Pioggia intensa: quanto conta la chioma</li>
+    <li class="ch"><a href="#" data-t="1109.9">18:29</a> <b>Sintesi</b></li>
   </ol>
-  <p>Codice del video: <code>v2/video/make_video.py</code> (legge <code>v2/veg/veg_dashboard.json</code>).</p>
+  <p>Codice: <code>v2/video/make_video.py</code> (grafici animati della scheda «Effetto della vegetazione» da <code>v2/veg/veg_dashboard.json</code>; per le altre schede immagini dei grafici della dashboard).</p>
 </main>
+<script>
+document.querySelectorAll('a[data-t]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const v = document.getElementById('v'); v.currentTime = +a.dataset.t; v.play(); window.scrollTo({top: v.offsetTop - 10, behavior: 'smooth'}); }));
+</script>
 </body>
 </html>

@@ -25,6 +25,9 @@ Dashboard: `docs/v2/index.html` (GitHub Pages: /swcc-salerno/v2/).
   uscita dal secco, livello umido principale e picco, partendo secco o umido.
 ## Video riassuntivo
 
-`docs/v2/video/video_vegetazione.mp4` (1920×1080, 30 fps, circa 10 minuti), pagina `docs/v2/video.html`.
-Prodotto da `v2/video/make_video.py` a partire da `v2/veg/veg_dashboard.json`: 14 scene con grafici animati e commenti
-(metodo e risultati). Comando: `python make_video.py ../veg/veg_dashboard.json out render`.
+`docs/v2/video/video_vegetazione.mp4` (1920×1080, 30 fps, circa 20 minuti, 40 scene in 6 capitoli: dati, curve di ritenzione,
+confronto dalle misure, modello numerico, effetto della vegetazione, sintesi), pagina con indice cliccabile `docs/v2/video.html`.
+- `v2/video/capture_shots.js`: immagini dei grafici della dashboard (Playwright) in `v2/video/shots/`.
+- `v2/video/make_video.py`: scene con grafici animati (scheda vegetazione, da `v2/veg/veg_dashboard.json`) e grafici della dashboard
+  rivelati con commenti su metodo e risultati. Comando: `python make_video.py ../veg/veg_dashboard.json out render`.
+- `v2/video/gen_page.py`: pagina del video con i tempi delle scene (`chapters.json`).
