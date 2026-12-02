@@ -44,7 +44,7 @@ for fn in ['load_new.py', 'offsets.py', 'remap.py', 'rainlag.py', 'make_inputs.p
 for fn in ['results_NV.json', 'results_V.json']: shutil.copy(fn, repo / 'docs' / fn)
 for fn in ['body.html', 'compare_view.js', 'drying_view.js', 'exp_view.js', 'event_view.js', 'veg_view.js']: shutil.copy('site/' + fn, repo / 'site' / fn)
 (repo / 'veg').mkdir(exist_ok=True)
-for fn in ['veg/interception.py', 'veg/interception.json', 'veg/veg_analyses.py', 'veg/veg.json', 'veg/veg_figs.py', 'veg/veg_dashboard_data.py', 'veg/veg_dashboard.json']: shutil.copy(fn, repo / fn)
+for fn in ['veg/interception.py', 'veg/interception.json', 'veg/veg_analyses.py', 'veg/veg.json', 'veg/veg_figs.py', 'veg/veg_dashboard_data.py', 'veg/veg_dashboard.json', 'veg/wet_clusters.py', 'veg/wet_clusters.json', 'veg/wet_clusters.log']: shutil.copy(fn, repo / fn)
 for fn in ['ev_intercept.js', 'ev_intercept.json', 'ev_dual.js', 'evt_joint.json']: shutil.copy('exp/' + fn, repo / 'exp' / fn)     # drying_view.js: page of the model results, not built
 for fn in ['solver.js', 'prep_forcing2.py', 'calib_dry2.js', 'final4.js', 'run3.js', 'build_models.py', 'save_baseline.py', 'test_slope.js', 'excess.js', 'excess.json',
            'baseline_vertical.json', 'infil_events.py', 'model_NV.json', 'model_V.json', 'fits_main.json', 'calibdry2_NV.json', 'calibdry2_V.json',

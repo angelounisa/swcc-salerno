@@ -29,8 +29,10 @@ const bud = k => D.budget.find(b => b.season===k);
 const lossAt = (arr,season,site,key,val) => { const r = arr.find(x => x.season===season && x.site===site && Math.abs(x[key]-val)<1e-6); return r ? r.loss_mm_d : null; };
 const upt = (site,depth,month) => { const r = D.uptake.find(x => x.site===site && x.depth===depth && x.month===month); return r ? r.mm_d : null; };
 const rng = (site,pair) => D.ranges.find(r => r.site===site && r.pair===pair);
-const sat = (site,k,cls) => D.near_sat.find(r => r.site===site && r.sensor===k && r.class===cls);
-const CLASSES = [...new Set(D.near_sat.map(r => r.class))];
+const WC = D.clusters, SEN = (s,k) => WC.sensors[s+k];
+const ICLS = ['secco','intermedio','umido'], IDASH = ['dot','dash','solid'];
+const cellOf = (s,k,c,target) => SEN(s,k).matrix[c].cells.find(x => x.target===target);
+const metric = () => (document.querySelector('input[name=gmet]:checked')||{value:'frac'}).value;
 const msum = M.summary, mC = c => msum.find(r => r.C===c), Cex = M.C_example;
 const synStates = [...new Set(M.synthetic.map(r => r.state))];
 const hoursSat = (s,k) => TS[s][k].hours_s_le / TS[s][k].hours_valid;
@@ -49,22 +51,28 @@ function texts(){
     `<b>L'ingresso è ritardato.</b> A 15 cm il bosco risponde in ${p15.n_both} eventi su ${p15.n_events}, il disboscato in ${p15.n_both+p15.only_NV}. Quando rispondono entrambi, al bosco servono ${fx(p15.dPon_med,0)} mm di pioggia in più (intervallo al 95% ${fx(p15.dPon_ci[0],0)}–${fx(p15.dPon_ci[1],0)}) e ${fx(p15.dlag_h_med,0)} ore in più. Non c'è nessun evento in cui il bosco risponde e il disboscato no.`,
     `<b>L'intercettazione pesa più dell'evapotraspirazione del suolo.</b> Nei giorni di pioggia il suolo del bosco guadagna ${fx(B.gainNV_wet_mm-B.gainV_wet_mm,0)} mm meno del disboscato. È più di tutta l'acqua che il suolo del bosco perde nei giorni asciutti (${fx(B.lossV_dry_mm,0)} mm, evapotraspirazione più drenaggio). A parità di invaso assoluto i due suoli perdono acqua alla stessa velocità: il bosco è più secco perché riceve meno, non perché estrae di più.`,
     `<b>Senza vegetazione l'escursione è maggiore.</b> Fra 1° e 99° percentile θ varia di ${fx(r15N.range_99_01,3)} contro ${fx(r15V.range_99_01,3)} a 15 cm e di ${fx(r30N.range_99_01,3)} contro ${fx(r30V.range_99_01,3)} a 30/35 cm; l'invaso varia di ${fx(sN.range_99_01,0)} contro ${fx(sV.range_99_01,0)} mm. A 15 e 30/35 cm il minimo estivo è lo stesso: la differenza sta tutta sul lato umido.`,
-    `<b>Vicino alla saturazione si arriva molto meno nel bosco.</b> Le ore con suzione sotto ${fx(IC.near_sat_s_kPa,0)} kPa sono il ${pc(hoursSat('NV','15'))}, ${pc(hoursSat('NV','30'))}, ${pc(hoursSat('NV','60'))} senza vegetazione e il ${pc(hoursSat('V','15'))}, ${pc(hoursSat('V','35'))}, ${pc(hoursSat('V','60'))} nel bosco (15, 30/35, 60 cm). Nel bosco a 35 e 60 cm ci si arriva solo con gli eventi da oltre 80 mm.`,
+    `<b>Nelle fasi umide θ si ferma su livelli diversi.</b> Il disboscato ha un livello umido dominante (${fx(SEN('NV','30').clusters.modes[1],2)} a 30 cm, ${pc(SEN('NV','30').clusters.share[1])} delle ore da ottobre ad aprile; ${fx(SEN('NV','60').clusters.modes[1],2)} a 60 cm, ${pc(SEN('NV','60').clusters.share[1])}) e da lì sale al livello quasi saturo (${fx(SEN('NV','30').clusters.modes[2],2)} a 30 cm). Il bosco sale a gradini fra più livelli intermedi e passa la maggior parte del tempo su quelli bassi. Le ore con suzione sotto ${fx(IC.near_sat_s_kPa,0)} kPa sono il ${pc(hoursSat('NV','15'))}, ${pc(hoursSat('NV','30'))}, ${pc(hoursSat('NV','60'))} senza vegetazione e il ${pc(hoursSat('V','15'))}, ${pc(hoursSat('V','35'))}, ${pc(hoursSat('V','60'))} nel bosco (15, 30/35, 60 cm).`,
+    `<b>Lo stato iniziale conta, ma il bosco resta indietro a parità di stato.</b> Partendo umido rispondono a 15 cm tutti gli eventi del disboscato con ${fx(cellOf('NV','15',2,'prima risposta').P_med,0)} mm di pioggia, e il ${pc(cellOf('V','15',2,'prima risposta').frac)} di quelli del bosco con ${fx(cellOf('V','15',2,'prima risposta').P_med,0)} mm. Partendo secco il bosco risponde in ${cellOf('V','15',0,'prima risposta').n_hit} eventi su ${cellOf('V','15',0,'prima risposta').n_cand} a 15 cm e in ${cellOf('V','35',0,'prima risposta').n_hit} su ${cellOf('V','35',0,'prima risposta').n_cand} a 35 cm.`,
     `<b>Il modello conferma il ruolo dell'intercettazione.</b> Sullo stesso terreno, un serbatoio di chioma di ${fx(15,0)}–${fx(20,0)} mm riproduce il ritardo a 15 cm (${fx(m15.dPg_on15_med,0)}–${fx(m20.dPg_on15_med,0)} mm contro ${fx(M.obs.dPon15.med,0)} misurati) e circa ${pc((1-m15.ratio)/(1-M.obs.ratio))}–${pc((1-m20.ratio)/(1-M.obs.ratio))} della differenza di acqua accumulata. Con piogge intense il serbatoio si riempie in poche ore: il ritardo che dà è breve.`
   ].map(x => '<li>'+x+'</li>').join('');
   $('stoTxt').innerHTML = `Il disboscato trattiene in 0–75 cm quasi tutta la pioggia dell'evento (pendenza ${fx(A.fit.NV.slope,2)}), il bosco circa metà (${fx(A.fit.V.slope,2)}) e solo oltre una soglia di ${fx(A.fit.V.P0_mm,0)} mm. In ${A.n_V_gain_lt_2mm} eventi su ${A.n} il bosco guadagna meno di 2 mm (disboscato ${A.n_NV_gain_lt_2mm}). La soglia è la firma di un serbatoio da riempire prima che l'acqua arrivi al suolo (chioma e lettiera). La pendenza minore dice che anche oltre la soglia una parte della pioggia non arriva ai sensori.`;
   $('onTxt').innerHTML = `Il bosco risponde sempre dopo il disboscato: in ${p15.n_V_later} eventi su ${p15.n_both} a 15 cm, ${p30.n_V_later} su ${p30.n_both} a 30/35 cm, ${p60.n_V_later} su ${p60.n_both} a 60 cm. Il ritardo in pioggia a 15 cm (${fx(p15.dPon_med,0)} mm) è una stima diretta, dai soli dati, dell'acqua trattenuta sopra il suolo prima che l'infiltrazione cominci. Il risultato non dipende dalla soglia di risposta: con 0,003 o 0,01 m³/m³ il ritardo a 15 cm resta fra ${fx(Math.min(...D.onset_sensitivity.filter(x=>x.pair==='15/15').map(x=>x.dPon_med)),0)} e ${fx(Math.max(...D.onset_sensitivity.filter(x=>x.pair==='15/15').map(x=>x.dPon_med)),0)} mm.`;
   $('etTxt').innerHTML = `<b>Come leggere i quattro grafici.</b> Nei giorni di pioggia la differenza fra le parcelle è grande (${fx(Bw.gainNV_wet_mm,0)} contro ${fx(Bw.gainV_wet_mm,0)} mm da ottobre a marzo). Nei giorni asciutti il bosco perde meno del disboscato (${fx(B.lossV_dry_mm,0)} contro ${fx(B.lossNV_dry_mm,0)} mm), non di più. A parità di invaso assoluto le velocità di perdita sono simili (${fx(lossAt(D.loss_abs,'ott–mar','NV','S_mid',130),2)} contro ${fx(lossAt(D.loss_abs,'ott–mar','V','S_mid',130),2)} mm/g a 130 mm d'inverno, ${fx(lossAt(D.loss_abs,'apr–set','NV','S_mid',130),2)} contro ${fx(lossAt(D.loss_abs,'apr–set','V','S_mid',130),2)} d'estate). A parità di invaso relativo il disboscato perde di più, perché a pari frazione del proprio campo ha più acqua. Il prelievo diurno del bosco si vede a marzo–aprile (${fx(upt('V','35',3),2)} mm/g a 35 cm) e poi si spegne da maggio: il suolo è già secco perché d'inverno ha ricevuto meno. <b>L'evapotraspirazione del bosco che si vede nel suolo non è più forte di quella del disboscato; quello che cambia lo stato del suolo è l'acqua che non entra.</b> L'intercettazione è anch'essa evaporazione, ma dalla chioma, prima che l'acqua arrivi a terra.`;
   $('rangeTxt').innerHTML = `A 15 e a 30/35 cm il 1° percentile è quasi lo stesso nelle due parcelle (${fx(r15N.q[0],3)} e ${fx(r15V.q[0],3)}; ${fx(r30N.q[0],3)} e ${fx(r30V.q[0],3)}): d'estate entrambi i suoli si seccano fino allo stesso limite. Il bosco non arriva ai valori alti (99° percentile ${fx(r15N.q[6],3)} contro ${fx(r15V.q[6],3)} a 15 cm). A 60 cm il bosco è più secco anche al minimo (${fx(r60V.q[0],3)} contro ${fx(r60N.q[0],3)}): è l'unico segnale di un prelievo radicale più profondo. Una parte di questa differenza può dipendere dal terreno, perché il sensore a 60 cm del bosco ha un θ vicino alla saturazione più basso (${fx(TS.V['60'].theta_star,3)} contro ${fx(TS.NV['60'].theta_star,3)}).`;
-  $('satDef').innerHTML = `θ* = soglia di quasi saturazione di ogni sensore: ${Math.round(IC.near_sat_q*100)}° percentile di θ nelle ore in cui la suzione è sotto ${fx(IC.near_sat_s_kPa,0)} kPa (inizio del campo del TEROS 21). La suzione serve solo a fissare la soglia; i tempi sono misurati su θ`;
   const syn = (st,I,C,k) => { const r = M.synthetic.find(x => x.state===st && x.I===I && x.C===C); return r ? r[k].sat_h : null; };
   const st2 = synStates[1];
-  $('satTxt').innerHTML = `Dai dati: per arrivare a θ* il disboscato ha bisogno di circa ${fx(sat('NV','15','20–40').P_med_mm,0)} mm a 15 cm, ${fx(sat('NV','30','40–80').P_med_mm,0)} mm a 30 cm e ${fx(sat('NV','60','≥80').P_med_mm,0)} mm a 60 cm. Il bosco ha bisogno di circa ${fx(sat('V','15','≥80').P_med_mm,0)} mm a 15 cm, ${fx(sat('V','35','≥80').P_med_mm,0)} mm a 35 cm e ${fx(sat('V','60','≥80').P_med_mm,0)} mm a 60 cm. Dal modello, con lo stato iniziale «${st2}» e 2 mm/h, il terreno senza chioma arriva a θ* in ${syn(st2,2,0,15)}, ${syn(st2,2,0,30)} e ${syn(st2,2,0,60)} ore; con la chioma in ${syn(st2,2,Cex,15)}, ${syn(st2,2,Cex,30)} e ${syn(st2,2,Cex,60)} ore. Con 10 mm/h il ritardo dovuto alla chioma scende a ${Math.min(...['15','30','60'].map(k=>syn(st2,10,Cex,k)-syn(st2,10,0,k)))}–${Math.max(...['15','30','60'].map(k=>syn(st2,10,Cex,k)-syn(st2,10,0,k)))} ore: <b>con le piogge intense l'intercettazione ritarda poco la saturazione</b>. Nel bosco conta di più lo stato iniziale più secco, che è a sua volta l'effetto accumulato dell'intercettazione nella stagione.`;
+  $('satTxt').innerHTML = `θ* = soglia di quasi saturazione di ogni sensore del disboscato: ${Math.round(IC.near_sat_q*100)}° percentile di θ nelle ore con suzione sotto ${fx(IC.near_sat_s_kPa,0)} kPa (${fx(TS.NV['15'].theta_star,3)} · ${fx(TS.NV['30'].theta_star,3)} · ${fx(TS.NV['60'].theta_star,3)} a 15 · 30 · 60 cm). Con lo stato iniziale «${st2}» e 2 mm/h il terreno senza chioma arriva a θ* in ${syn(st2,2,0,15)}, ${syn(st2,2,0,30)} e ${syn(st2,2,0,60)} ore; con la chioma in ${syn(st2,2,Cex,15)}, ${syn(st2,2,Cex,30)} e ${syn(st2,2,Cex,60)} ore. Partendo dallo stato secco di fine estate servono ${syn(synStates[0],2,0,15)}, ${syn(synStates[0],2,0,30)} e ${syn(synStates[0],2,0,60)} ore; partendo dallo stato umido d'inverno ${syn(synStates[2],2,0,15)}, ${syn(synStates[2],2,0,30)} e ${syn(synStates[2],2,0,60)}. Con 10 mm/h il ritardo dovuto alla chioma scende a ${Math.min(...['15','30','60'].map(k=>syn(st2,10,Cex,k)-syn(st2,10,0,k)))}–${Math.max(...['15','30','60'].map(k=>syn(st2,10,Cex,k)-syn(st2,10,0,k)))} ore: <b>con le piogge intense l'intercettazione ritarda poco la saturazione</b>; conta di più lo stato iniziale.`;
+  const cN30 = SEN('NV','30'), cN60 = SEN('NV','60'), cV35 = SEN('V','35'), cV60 = SEN('V','60'), cN15 = SEN('NV','15'), cV15 = SEN('V','15');
+  $('clDef').innerHTML = `livelli = massimi della densità di θ orario da ottobre ad aprile (nucleo gaussiano di larghezza ${fx(WC.config.bw,3)} m³/m³, stessa per tutti i sensori); i confini fra livelli sono i minimi della densità`;
+  $('clTxt').innerHTML = `<b>Disboscato:</b> a 30 cm tre livelli, secco di fine estate (${fx(cN30.clusters.modes[0],3)}), umido (${fx(cN30.clusters.modes[1],3)}, ${pc(cN30.clusters.share[1])} delle ore) e quasi saturo (${fx(cN30.clusters.modes[2],3)}, ${pc(cN30.clusters.share[2])}); a 60 cm il livello umido ${fx(cN60.clusters.modes[1],3)} raccoglie il ${pc(cN60.clusters.share[1])} delle ore. Dopo ogni evento il suolo drena e torna lì: è uno stato di equilibrio (capacità di campo) che si raggiunge a inizio stagione e si tiene tutto l'inverno. A 15 cm c'è un solo livello (${fx(cN15.clusters.modes[0],3)}): i valori alti sono picchi di poche ore, non uno stato. <b>Bosco:</b> a 35 e 60 cm θ si distribuisce su quattro livelli (35 cm: ${cV35.clusters.modes.map(v=>fx(v,3)).join(', ')}; 60 cm: ${cV60.clusters.modes.map(v=>fx(v,3)).join(', ')}) senza uno dominante: ogni evento grande alza il suolo di un gradino, poi il suolo ridiscende. A 60 cm il bosco passa il ${pc(cV60.clusters.share[1])} delle ore sul livello ${fx(cV60.clusters.modes[1],3)} e solo l'${pc(cV60.clusters.share[3])} sul più alto. I livelli sono stabili cambiando la larghezza del nucleo (${WC.config.bw_sens.map(v=>fx(v,3)).join(' e ')}), salvo un livello in più o in meno a 30/35 cm.`;
+  const R = (s,k,c) => cellOf(s,k,c,'prima risposta');
+  $('rspTxt').innerHTML = `<b>Stato iniziale.</b> Più il suolo è umido all'inizio, più eventi rispondono e meno pioggia serve. A 15 cm, dal terzile secco a quello umido, la pioggia per la prima risposta scende da ${fx(R('NV','15',0).P_med,0)} a ${fx(R('NV','15',2).P_med,0)} mm senza vegetazione e da ${fx(R('V','15',0).P_med,0)} a ${fx(R('V','15',2).P_med,0)} mm nel bosco; gli eventi con risposta passano dal ${pc(R('NV','15',0).frac)} al ${pc(R('NV','15',2).frac)} e dal ${pc(R('V','15',0).frac)} al ${pc(R('V','15',2).frac)}. A pari terzile il bosco ha bisogno di 2–4 volte la pioggia del disboscato. <b>Livelli.</b> A 30 cm il disboscato, partendo dal terzile intermedio, arriva al livello umido in ${cellOf('NV','30',1,'livello 2').n_hit} eventi su ${cellOf('NV','30',1,'livello 2').n_cand} (${fx(cellOf('NV','30',1,'livello 2').h_med,0)} ore, ${fx(cellOf('NV','30',1,'livello 2').P_med,0)} mm); partendo da lì arriva al livello quasi saturo in ${cellOf('NV','30',2,'livello 3').n_hit} su ${cellOf('NV','30',2,'livello 3').n_cand} (${fx(cellOf('NV','30',2,'livello 3').h_med,0)} ore, ${fx(cellOf('NV','30',2,'livello 3').P_med,0)} mm). Il bosco a 35 cm, partendo dal terzile intermedio, arriva al livello ${fx(cV35.clusters.modes[3],3)} in ${cellOf('V','35',1,'livello 4').n_hit} eventi su ${cellOf('V','35',1,'livello 4').n_cand} (${fx(cellOf('V','35',1,'livello 4').h_med,0)} ore, ${fx(cellOf('V','35',1,'livello 4').P_med,0)} mm); partendo dal terzile secco non va oltre il primo gradino. A 60 cm il bosco non arriva mai al livello più alto se non parte già umido. I tempi in ore dipendono anche da come è distribuita la pioggia nell'evento: la pioggia necessaria è l'indicatore più stabile. Ogni casella si basa su 3–16 eventi.`;
   const mo = M.obs;
   $('mTxt').innerHTML = `Con il serbatoio di chioma, sullo stesso terreno, il numero di eventi con risposta a 30 e 60 cm scende da ${mC(0).resp['30']} e ${mC(0).resp['60']} a ${m15.resp['30']} e ${m15.resp['60']} (C = 15 mm), come nel bosco misurato (${mo.resp.V35} e ${mo.resp.V60}). Il ritardo in pioggia a 15 cm (${fx(m15.dPg_on15_med,0)}–${fx(m20.dPg_on15_med,0)} mm) è nell'intervallo misurato. L'acqua accumulata scende al ${pc(m15.ratio)} (C = 15 mm) e al ${pc(m20.ratio)} (C = 20 mm) di quella con pioggia lorda; nel bosco misurato è il ${pc(mo.ratio)} di quella del disboscato. Il serbatoio spiega quindi il ritardo e la maggior parte della differenza, non tutta. Per il resto restano: terreno diverso nelle due parcelle (curve di ritenzione e θ* diversi), prelievo radicale durante le 24 ore dopo l'evento, acqua che scende lungo i tronchi e le radici fuori dalla verticale dei sensori. Per arrivare al ${pc(mo.ratio)} con il solo serbatoio servirebbe C ≈ 30 mm, troppo per chioma e lettiera.`;
   $('notes').innerHTML = [
     `<b>Invaso.</b> 0–75 cm con spessori ${Object.values(IC.layers_cm.NV).join(', ')} cm in entrambe le parcelle (stesso schema della sezione 5 della scheda di confronto), quindi i valori in mm differiscono un poco da quelli della sezione 4 di quella scheda, che usa spessori diversi per il bosco.`,
     `<b>Soglia di quasi saturazione.</b> Con il 50° percentile invece del ${Math.round(IC.near_sat_q*100)}° le soglie salgono (per esempio ${fx(TS.NV['15'].theta_star,3)} → 0,167 a 15 cm senza vegetazione) e le frequenze calano, ma l'ordine resta: il bosco arriva a θ* a 35 e 60 cm solo negli eventi da oltre 80 mm, con 76–84 mm di pioggia contro 29–69 mm del disboscato.`,
+    `<b>Livelli di θ.</b> Raggruppamento per massimi della densità (nucleo gaussiano di ${fx(WC.config.bw,3)} m³/m³ sulle ore da ottobre ad aprile, una ora su ${WC.config.kde_stride_h}); un massimo conta se la densità vi supera il ${Math.round(WC.config.min_rel*100)}% del massimo assoluto. Obiettivi: i livelli umidi (tutti tranne il più basso, che è lo stato secco di fine estate), il 90° percentile dove c'è un solo livello (15 cm) e il 99° percentile (picco). Stato iniziale: terzili di θ all'ora prima della pioggia, sugli eventi del sensore. Un evento che parte già sopra l'obiettivo è segnato «già» e non entra nella percentuale.`,
     `<b>Ritardo e selezione.</b> Il ritardo in pioggia si calcola sugli eventi in cui rispondono entrambi i sensori: sono gli eventi più grandi. Negli eventi piccoli il bosco spesso non risponde affatto, quindi il ritardo medio reale è maggiore di quello in tabella.`,
     `<b>Modello.</b> Il terreno è quello del disboscato (M7: matrice, A2 diviso a 45 cm, superficie più secca all'inizio, flusso preferenziale che dipende dallo stato; J ${fx(M.M7.Jcal,2)} in calibrazione, ${fx(M.M7.Jval,2)} in validazione, eventi estivi esclusi). Il serbatoio di chioma parte vuoto all'inizio della finestra, evapora alla evaporazione potenziale dell'ora e rilascia subito l'eccedenza (nessun ritardo di gocciolamento). C raccoglie chioma e lettiera. Gli eventi estivi sono esclusi dal confronto.`,
     `<b>Prelievo diurno.</b> Differenza fra la perdita di giorno (9–19) e quella attesa dal tasso notturno (21–7), con la correzione per la temperatura; 15 cm escluso per l'artefatto termico. I punti sono medie mensili con errore standard, da marzo a ottobre: d'inverno il drenaggio domina la perdita notturna e il metodo non è affidabile.`
@@ -90,12 +98,11 @@ function tables(){
   ['NV','V'].forEach((s,q) => { const r = rng(s,'invaso 0–75 cm');
     h += `<tr><td>${q===0?'invaso 0–75 cm [mm]':''}</td><td>${pill(s)}</td><td class="num">${fx(r.q[0],0)} · ${fx(r.q[3],0)} · ${fx(r.q[6],0)}</td><td class="num">${fx(r.range_99_01,0)} · ${fx(r.range_95_05,0)}</td><td class="num">–</td></tr>`; });
   $('rangeTable').innerHTML = h + '</tbody>';
-  // near saturation (data)
-  h = `<thead><tr><th>Profondità</th><th>Parcella</th><th>θ*</th>${CLASSES.map(c=>`<th>${c} mm: raggiunta · ore · pioggia [mm]</th>`).join('')}</tr></thead><tbody>`;
-  PAIRS.forEach((p,j) => ['NV','V'].forEach((s,q) => { const k = p[q];
-    h += `<tr><td>${q===0?PLAB[j]:''}</td><td>${pill(s)}</td><td class="num">${fx(TS[s][k].theta_star,3)}</td>` + CLASSES.map(c => { const r = sat(s,k,c);
-      return `<td class="num">${r.n_hit}/${r.n_cand} · ${r.t_med_h==null?'–':fx(r.t_med_h,0)} · ${r.P_med_mm==null?'–':fx(r.P_med_mm,0)}${r.already?` <span class="muted">(+${r.already} già)</span>`:''}</td>`; }).join('') + '</tr>'; }));
-  $('satTable').innerHTML = h + `</tbody><tfoot><tr><td colspan="${3+CLASSES.length}" class="muted" style="white-space:normal;text-align:left">raggiunta = eventi in cui θ arriva a θ* su quelli in cui all'inizio era sotto; ore e pioggia = mediane dall'inizio della pioggia, solo sugli eventi in cui ci arriva; "già" = eventi iniziati con θ ≥ θ*</td></tr></tfoot>`;
+  // clusters
+  h = `<thead><tr><th>Profondità</th><th>Parcella</th><th>Livelli di θ <span class="muted">(quota delle ore)</span></th><th>Confini</th><th>Picco (99° perc.)</th><th>Terzili di θ all'inizio degli eventi</th></tr></thead><tbody>`;
+  PAIRS.forEach((p,j) => ['NV','V'].forEach((s,q) => { const c = SEN(s,p[q]);
+    h += `<tr><td>${q===0?PLAB[j]:''}</td><td>${pill(s)}</td><td class="num">${c.clusters.modes.map((m,i)=>`${fx(m,3)} <span class="muted">(${pc(c.clusters.share[i])})</span>`).join(' · ')}</td><td class="num">${c.clusters.cuts.length?c.clusters.cuts.map(v=>fx(v,3)).join(' · '):'–'}</td><td class="num">${fx(c.peak,3)}</td><td class="num">${c.init_bounds.map(v=>fx(v,3)).join(' · ')}</td></tr>`; }));
+  $('clTable').innerHTML = h + '</tbody>';
   // model table
   const mo = M.obs;
   h = `<thead><tr><th>Ingresso al suolo</th><th>Pioggia che arriva al suolo</th><th>Acqua accumulata (rispetto a C = 0)</th><th>Eventi con risposta 15 · 30 · 60 cm</th><th>Eventi a θ* 15 · 30 · 60 cm</th><th>Pioggia in più per la risposta a 15 cm [mm]</th></tr></thead><tbody>`;
@@ -175,13 +182,7 @@ function plots(){
       marker:{symbol:'line-ew-open',size:22,color:fg,line:{width:2.5,color:fg}},hovertemplate:`θ* = %{y:.3f}<extra>${LABEL[s]} ${p[q]} cm</extra>`})));
     const L=base('','θ [m³/m³]'); L.boxmode='group'; L.scattermode='group'; L.boxgap=0.35; L.boxgroupgap=0.15; L.margin.t=40;
     Plotly.react($('rangePlot'),tr,L,cfgP); }
-  // 5 near-saturation by class (data)
-  PAIRS.forEach((p,j) => { const tr=['NV','V'].map((s,q) => { const R=CLASSES.map(c=>sat(s,p[q],c));
-      return {type:'bar',x:CLASSES.map(c=>c+' mm'),y:R.map(r=>r.frac_hit==null?0:100*r.frac_hit),name:`${LABEL[s]} · ${p[q]} cm`,marker:{color:cc[s],cornerradius:4,line:{width:2,color:pn}},
-        text:R.map(r=>`${r.n_hit}/${r.n_cand}`),textposition:'outside',textfont:{size:10,color:fg},cliponaxis:false,
-        customdata:R.map(r=>[r.t_med_h==null?'–':r.t_med_h, r.P_med_mm==null?'–':r.P_med_mm.toFixed(0)]),hovertemplate:'%{x}: %{y:.0f}% degli eventi<br>ore mediane %{customdata[0]} · pioggia %{customdata[1]} mm<extra>'+LABEL[s]+'</extra>'}; });
-    const L=base('pioggia dell\'evento','% di eventi che arrivano a θ*'); L.barmode='group'; L.bargap=0.25; L.bargroupgap=0.08; L.yaxis.range=[0,118]; L.legend.font.size=10; L.margin.t=50;
-    Plotly.react($('sat-'+j),tr,L,cfgP); });
+  clPlots();
   synPlot(); exPlot();
   // 6 model vs C
   { const xs=msum.map(r=>r.C), mo=M.obs;
@@ -197,6 +198,56 @@ function plots(){
     Plotly.react($('mOn'),tr2,L2,cfgP); }
 }
 
+const MLAB = {frac:'% di eventi in cui θ ci arriva', h:'ore dall\'inizio della pioggia (mediana)', P:'pioggia caduta [mm] (mediana)'};
+const mval = (c,m) => c==null ? null : m==='frac' ? (c.frac==null?null:100*c.frac) : m==='h' ? c.h_med : c.P_med;
+const mtxt = (c,m) => { if(!c.n_cand) return 'già'; const v=mval(c,m); return (v==null?'–':m==='frac'?Math.round(v)+'%':m==='h'?Math.round(v)+' h':Math.round(v)+' mm')+`<br>${c.n_hit}/${c.n_cand}`; };
+function clPlots(){
+  const fg=css('--fg'), mu=css('--muted'), pn=css('--panel'), gr=css('--grid'), ln=css('--line'), cc={NV:css('--nv'),V:css('--veg')}, m=metric(), DR=DRAMP();
+  PAIRS.forEach((p,j) => {
+    // densities
+    const tr=[], shapes=[];
+    ['NV','V'].forEach((s,q) => { const c=SEN(s,p[q]);
+      tr.push({type:'scatter',mode:'lines',x:c.density.theta,y:c.density.dens,name:`${LABEL[s]} · ${p[q]} cm`,line:{color:cc[s],width:2.2},fill:'tozeroy',fillcolor:cc[s]+'22',hovertemplate:'θ %{x:.3f}<extra>'+LABEL[s]+'</extra>'});
+      tr.push({type:'scatter',mode:'markers+text',x:c.clusters.modes,y:c.clusters.rel,text:c.clusters.modes.map(v=>fx(v,3)),textposition:'top center',textfont:{size:10,color:cc[s]},cliponaxis:false,
+        marker:{size:9,color:cc[s],line:{width:1,color:pn}},showlegend:false,customdata:c.clusters.share.map(v=>Math.round(100*v)),hovertemplate:'livello %{x:.3f}<br>%{customdata}% delle ore<extra>'+LABEL[s]+'</extra>'});
+      c.clusters.cuts.forEach(v => shapes.push({type:'line',x0:v,x1:v,y0:0,y1:1,yref:'paper',line:{color:cc[s],width:1,dash:'dot'}})); });
+    const L=base('θ [m³/m³]','densità (massimo = 1)'); L.shapes=shapes; L.yaxis.range=[0,1.22]; L.legend.font.size=10; L.margin.t=40;
+    Plotly.react($('cl-'+j),tr,L,cfgP);
+    // first response by initial class
+    const tb=['NV','V'].map((s,q) => { const c=SEN(s,p[q]), cells=[0,1,2].map(k=>cellOf(s,p[q],k,'prima risposta'));
+      return {type:'bar',x:ICLS,y:cells.map(x=>mval(x,m)),name:`${LABEL[s]} · ${p[q]} cm`,marker:{color:cc[s],cornerradius:4,line:{width:2,color:pn}},
+        text:cells.map(x=>`${x.n_hit}/${x.n_cand}`),textposition:'outside',textfont:{size:10,color:fg},cliponaxis:false,
+        customdata:[0,1,2].map(k=>`θ0 ${fx(c.init_bounds[k],3)}–${fx(c.init_bounds[k+1],3)}`),hovertemplate:'%{x} (%{customdata})<br>%{y:.0f}<extra>'+LABEL[s]+'</extra>'}; });
+    const Lb=base('stato iniziale (terzile di θ0 del sensore)',MLAB[m]); Lb.barmode='group'; Lb.bargap=0.3; Lb.bargroupgap=0.08; Lb.legend.font.size=10; Lb.margin.t=46;
+    if(m==='frac') Lb.yaxis.range=[0,118]; else Lb.yaxis.rangemode='tozero';
+    Plotly.react($('rsp-'+j),tb,Lb,cfgP);
+    // matrices: initial class x target, NV left, V right
+    const th=[], ann=[];
+    const zall=['NV','V'].flatMap((s,q)=>SEN(s,p[q]).matrix.flatMap(r=>r.cells.map(x=>x.n_cand?mval(x,m):null))).filter(v=>v!=null), zmx=m==='frac'?100:Math.max(...zall);   // one colour scale for both plots
+    ['NV','V'].forEach((s,q) => { const c=SEN(s,p[q]), tg=c.matrix[0].cells.map(x=>x.target), xl=c.matrix[0].cells.map(x=>x.theta==null?'risposta':`${x.target==='picco'?'picco':x.target==='umido'?'umido':'liv.'} ${fx(x.theta,3)}`);
+      const z=c.matrix.map(r=>r.cells.map(x=>x.n_cand?mval(x,m):null)), txt=c.matrix.map(r=>r.cells.map(x=>mtxt(x,m)));
+      const rng0=c.matrix.map(r=>r.cells.map(()=>`θ0 ${fx(r.theta0_range[0],3)}–${fx(r.theta0_range[1],3)}`));
+      th.push({type:'heatmap',x:xl,y:ICLS,z,text:txt,customdata:rng0,texttemplate:'%{text}',textfont:{size:xl.length>4?9:10},xaxis:q?'x2':'x',yaxis:q?'y2':'y',xgap:2,ygap:2,
+        colorscale:[[0,isDark()?'#1c2633':'#eaf2fc'],[1,isDark()?DR[0]:DR[2]]],zmin:0,zmax:zmx,showscale:false,hoverongaps:false,
+        hovertemplate:'%{y} (%{customdata})<br>%{x}<br>%{text}<extra>'+LABEL[s]+'</extra>'});
+      ann.push({text:`<b>${LABEL[s]}</b> · ${p[q]} cm`,x:q?0.76:0.24,xref:'paper',xanchor:'center',y:1.01,yref:'paper',yanchor:'bottom',showarrow:false,font:{size:11,color:cc[s]}}); });
+    const ax=(dom)=>({domain:dom,gridcolor:gr,linecolor:ln,tickfont:{color:mu,size:9},tickangle:-35,showgrid:false});
+    const Lm={paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{family:css('--f-body'),size:11,color:fg},margin:{l:70,r:6,t:30,b:78},annotations:ann,
+      xaxis:Object.assign(ax([0,0.48]),{anchor:'y'}),xaxis2:Object.assign(ax([0.52,1]),{anchor:'y2'}),
+      yaxis:{title:{text:'stato iniziale',font:{size:10,color:mu}},tickfont:{color:mu,size:10},showgrid:false,anchor:'x'},yaxis2:{tickfont:{color:mu,size:10},showgrid:false,showticklabels:false,anchor:'x2'}};
+    Plotly.react($('mx-'+j),th,Lm,cfgP);
+    // curves over target theta
+    const tc=[];
+    ['NV','V'].forEach((s,q) => { const c=SEN(s,p[q]); [0,1,2].forEach(k => { const cv=c.curves[String(k)];
+      const y=m==='frac'?cv.frac.map(v=>v==null?null:100*v):m==='h'?cv.h_med:cv.P_med;
+      tc.push({type:'scatter',mode:'lines',x:c.curve_grid,y,name:`${s==='NV'?'senza veg.':'vegetata'} · ${ICLS[k]}`,legendgroup:s,line:{color:cc[s],width:k===2?2.4:1.8,dash:IDASH[k]},connectgaps:false,
+        customdata:cv.n_cand,hovertemplate:'θ ≥ %{x:.3f}: %{y:.0f}<br>eventi partiti sotto: %{customdata}<extra>'+LABEL[s]+' · '+ICLS[k]+'</extra>'}); });
+      // (frac includes the events that start above the target: share of events whose theta reaches at least x)
+      tc.push({type:'scatter',mode:'markers',x:c.clusters.modes,y:c.clusters.modes.map(()=>m==='frac'?104:null),marker:{symbol:'triangle-down',size:9,color:cc[s]},showlegend:false,hovertemplate:'livello %{x:.3f}<extra>'+LABEL[s]+'</extra>'}); });
+    const Lc=base('θ obiettivo [m³/m³]',MLAB[m]); Lc.legend.font.size=9; Lc.margin.t=64; if(m==='frac') Lc.yaxis.range=[0,110]; else Lc.yaxis.rangemode='tozero';
+    Plotly.react($('cv-'+j),tc,Lc,cfgP);
+  });
+}
 function synPlot(){
   const st=synStates[+$('synSel').value], rows=M.synthetic.filter(r=>r.state===st), Is=[...new Set(rows.map(r=>r.I))], DR=DRAMP(), mu=css('--muted'), pn=css('--panel');
   const tr=[]; ['15','30','60'].forEach((k,j) => [[0,'solid','senza chioma'],[Cex,'dash',`con chioma ${Cex} mm`]].forEach(([C,dash,lab]) => {
@@ -227,6 +278,7 @@ function fill(){
   texts(); tables();
   $('synSel').addEventListener('change', synPlot);
   $('exSel').addEventListener('change', exPlot);
+  document.querySelectorAll('input[name=gmet]').forEach(r => r.addEventListener('change', clPlots));
 }
 function activate(){ if(!filled){ filled=true; fill(); } plots(); }
 function redraw(){ if(filled) plots(); }

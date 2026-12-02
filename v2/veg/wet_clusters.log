@@ -1,0 +1,24 @@
+NV15 modes [0.136] rel [1.] cuts [] share [1.] peak 0.259 sens {'0.006': [0.135], '0.01': [0.137]} init [0.106 0.126 0.139 0.167]
+   init 0 12 [0.106 0.126] prima risposta: 10/12+0 h10.5 P11.1 | livello 1(0.136): 7/12+0 h9.0 P14.0 | umido(0.180): 2/12+0 h28.0 P19.5 | picco(0.259): 0/12+0 hNone PNone
+   init 1 16 [0.126 0.139] prima risposta: 16/16+0 h10.5 P12.2 | livello 1(0.136): 14/14+2 h10.5 P12.1 | umido(0.180): 10/16+0 h10.5 P20.5 | picco(0.259): 4/16+0 h6.0 P31.3
+   init 2 14 [0.139 0.167] prima risposta: 14/14+0 h4.0 P4.5 | livello 1(0.136): 0/0+14 hNone PNone | umido(0.180): 12/14+0 h10.5 P13.2 | picco(0.259): 7/14+0 h19.0 P21.0
+NV30 modes [0.159 0.258 0.354] rel [0.17 1.   0.15] cuts [0.205 0.352] share [0.12 0.8  0.08] peak 0.4 sens {'0.006': [0.157, 0.257, 0.33, 0.357], '0.01': [0.162, 0.259]} init [0.122 0.219 0.261 0.346]
+   init 0 13 [0.122 0.219] prima risposta: 3/13+0 h14.0 P18.1 | livello 2(0.258): 2/13+0 h33.0 P33.2 | livello 3(0.354): 1/13+0 h57.0 P48.4 | picco(0.400): 1/13+0 h57.0 P48.4
+   init 1 15 [0.219 0.261] prima risposta: 11/15+0 h17.0 P25.8 | livello 2(0.258): 9/11+4 h21.0 P28.9 | livello 3(0.354): 3/15+0 h11.0 P46.5 | picco(0.400): 3/15+0 h21.0 P67.4
+   init 2 14 [0.261 0.346] prima risposta: 12/14+0 h13.5 P17.7 | livello 2(0.258): 0/0+14 hNone PNone | livello 3(0.354): 8/14+0 h15.5 P24.3 | picco(0.400): 6/14+0 h28.5 P43.8
+NV60 modes [0.189 0.301] rel [0.12 1.  ] cuts [0.24] share [0.08 0.92] peak 0.352 sens {'0.006': [0.187, 0.302], '0.01': [0.19, 0.3]} init [0.16  0.277 0.3   0.335]
+   init 0 14 [0.16  0.277] prima risposta: 3/14+0 h10.0 P55.0 | livello 2(0.301): 1/14+0 h7.0 P55.0 | picco(0.352): 1/14+0 h9.0 P78.1
+   init 1 14 [0.277 0.3  ] prima risposta: 6/14+0 h37.0 P40.8 | livello 2(0.301): 4/14+0 h33.5 P48.7 | picco(0.352): 2/14+0 h37.0 P79.0
+   init 2 14 [0.3   0.335] prima risposta: 7/14+0 h15.0 P29.1 | livello 2(0.301): 1/1+13 h44.0 P28.9 | picco(0.352): 3/14+0 h40.0 P69.5
+V15 modes [0.133] rel [1.] cuts [] share [1.] peak 0.163 sens {'0.006': [0.106, 0.133], '0.01': [0.133]} init [0.103 0.114 0.131 0.143]
+   init 0 13 [0.103 0.114] prima risposta: 3/13+0 h45.0 P48.4 | livello 1(0.133): 0/13+0 hNone PNone | umido(0.143): 0/13+0 hNone PNone | picco(0.163): 0/13+0 hNone PNone
+   init 1 12 [0.114 0.131] prima risposta: 5/12+0 h7.0 P28.9 | livello 1(0.133): 6/12+0 h17.5 P29.4 | umido(0.143): 3/12+0 h33.0 P44.8 | picco(0.163): 2/12+0 h32.0 P51.3
+   init 2 13 [0.131 0.143] prima risposta: 8/13+0 h16.5 P17.3 | livello 1(0.133): 3/3+10 h46.0 P13.8 | umido(0.143): 5/12+1 h12.0 P20.4 | picco(0.163): 1/13+0 h33.0 P31.4
+V35 modes [0.141 0.178 0.216 0.257] rel [0.43 0.43 1.   0.83] cuts [0.16  0.184 0.24 ] share [0.12 0.08 0.38 0.42] peak 0.333 sens {'0.006': [0.139, 0.176, 0.217, 0.257, 0.296], '0.01': [0.142, 0.216, 0.258]} init [0.122 0.171 0.226 0.316]
+   init 0 14 [0.122 0.171] prima risposta: 2/14+0 h36.5 P70.3 | livello 2(0.178): 1/14+0 h66.0 P77.5 | livello 3(0.216): 0/14+0 hNone PNone | livello 4(0.257): 0/14+0 hNone PNone | picco(0.333): 0/14+0 hNone PNone
+   init 1 14 [0.171 0.226] prima risposta: 7/14+0 h21.0 P39.4 | livello 2(0.178): 0/1+13 hNone PNone | livello 3(0.216): 6/11+3 h20.5 P41.1 | livello 4(0.257): 5/14+0 h22.0 P55.0 | picco(0.333): 1/14+0 h51.0 P83.7
+   init 2 14 [0.226 0.316] prima risposta: 9/14+0 h16.0 P25.1 | livello 2(0.178): 0/0+14 hNone PNone | livello 3(0.216): 0/0+14 hNone PNone | livello 4(0.257): 2/5+9 h15.0 P25.4 | picco(0.333): 2/14+0 h24.0 P67.1
+V60 modes [0.107 0.174 0.214 0.256] rel [0.3  1.   0.5  0.26] cuts [0.128 0.203 0.242] share [0.09 0.58 0.23 0.11] peak 0.274 sens {'0.006': [0.107, 0.174, 0.213, 0.255], '0.01': [0.107, 0.174, 0.21, 0.255]} init [0.106 0.149 0.187 0.266]
+   init 0 14 [0.106 0.149] prima risposta: 1/14+0 h38.0 P51.4 | livello 2(0.174): 0/14+0 hNone PNone | livello 3(0.214): 0/14+0 hNone PNone | livello 4(0.256): 0/14+0 hNone PNone | picco(0.274): 0/14+0 hNone PNone
+   init 1 14 [0.149 0.187] prima risposta: 4/14+0 h33.0 P80.1 | livello 2(0.174): 3/9+5 h45.0 P59.4 | livello 3(0.214): 3/14+0 h34.0 P83.8 | livello 4(0.256): 0/14+0 hNone PNone | picco(0.274): 0/14+0 hNone PNone
+   init 2 14 [0.187 0.266] prima risposta: 7/14+0 h29.0 P36.3 | livello 2(0.174): 0/0+14 hNone PNone | livello 3(0.214): 2/7+7 h52.5 P38.2 | livello 4(0.256): 3/12+2 h38.0 P66.9 | picco(0.274): 2/14+0 h27.5 P83.9

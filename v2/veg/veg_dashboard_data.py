@@ -1,6 +1,6 @@
 """Bundle for the dashboard tab 'Effetto della vegetazione' (site/veg_view.js).
 Inputs: veg/interception.json (data, events), veg/veg.json (budget, loss functions, uptake), exp/ev_intercept.json (model, interception only).
-usage: python veg_dashboard_data.py interception.json veg.json ev_intercept.json out.json
+usage: python veg_dashboard_data.py interception.json veg.json ev_intercept.json wet_clusters.json out.json
 """
 import json, sys
 import numpy as np
@@ -11,8 +11,8 @@ CFG = {'C_example_mm': 15, 'boot': 2000, 'seed': 20261202, 'pairs_model': [['15'
 def r4(v): return None if v is None else round(float(v), 4)
 
 
-def main(fI, fV, fE, out):
-    I = json.load(open(fI)); V = json.load(open(fV)); E = json.load(open(fE))
+def main(fI, fV, fE, fW, out):
+    I = json.load(open(fI)); V = json.load(open(fV)); E = json.load(open(fE)); WC = json.load(open(fW))
     rng = np.random.default_rng(CFG['seed'])
     ev = I['events']; byd = {e['start']: e for e in ev}
     # ---- events (data): storage gain and onset per pair
@@ -62,6 +62,7 @@ def main(fI, fV, fE, out):
          'theta_star': I['theta_star'], 'events': evs, 'pairs': I['pairs'], 'onset_sensitivity': I['onset_sensitivity'], 'storage_gain': I['storage_gain'],
          'ranges': I['ranges'], 'near_sat': I['near_sat'],
          'budget': V['decomposition'], 'loss_abs': V['loss_absolute'], 'loss_rel': V['loss_function'], 'storage_range_mm': V['storage_range_mm'], 'uptake': up,
+         'clusters': WC,
          'model': {'M7': E['M7'], 'summary': summ, 'obs': obs, 'synthetic': E['synthetic'], 'examples': examples, 'C_example': CFG['C_example_mm']}}
     json.dump(O, open(out, 'w'), ensure_ascii=False, allow_nan=False, separators=(',', ':'))
     print('obs', {k: (round(v, 3) if isinstance(v, float) else v) for k, v in obs.items()})
@@ -70,4 +71,4 @@ def main(fI, fV, fE, out):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:5])
+    main(*sys.argv[1:6])

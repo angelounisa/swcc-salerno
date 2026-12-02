@@ -328,13 +328,37 @@ footer{font-size:.8rem;color:var(--muted)}
       <div class="stack" style="gap:14px;min-width:0"><div class="tablebox"><table id="g-rangeTable"></table></div><p id="g-rangeTxt"></p></div>
     </div>
 
-    <div class="dhead"><h2>5 · Quanto tempo per arrivare vicino alla saturazione?</h2><span class="muted" id="g-satDef"></span></div>
+    <div class="dhead"><h2>5 · Livelli di θ nelle fasi umide e tempi per arrivarci</h2><span class="muted" id="g-clDef"></span></div>
     <div class="grid3">
-      <div class="card"><h3>15 / 15 cm</h3><div class="plot" id="g-sat-0" style="height:330px"></div></div>
-      <div class="card"><h3>30 / 35 cm</h3><div class="plot" id="g-sat-1" style="height:330px"></div></div>
-      <div class="card"><h3>60 / 60 cm</h3><div class="plot" id="g-sat-2" style="height:330px"></div></div>
+      <div class="card"><h3>15 cm · θ da ottobre ad aprile</h3><div class="plot" id="g-cl-0" style="height:300px"></div></div>
+      <div class="card"><h3>30 / 35 cm · θ da ottobre ad aprile</h3><div class="plot" id="g-cl-1" style="height:300px"></div></div>
+      <div class="card"><h3>60 cm · θ da ottobre ad aprile</h3><div class="plot" id="g-cl-2" style="height:300px"></div></div>
     </div>
-    <div class="tablebox"><table id="g-satTable"></table></div>
+    <div class="tablebox"><table id="g-clTable"></table></div>
+    <p id="g-clTxt" style="max-width:95ch"></p>
+    <div class="controls" role="radiogroup" aria-label="Grandezza mostrata"><span class="muted">nei grafici seguenti mostra:</span>
+      <label><input type="radio" name="gmet" value="frac" checked> % di eventi che ci arrivano</label>
+      <label><input type="radio" name="gmet" value="h"> ore dall'inizio della pioggia</label>
+      <label><input type="radio" name="gmet" value="P"> pioggia caduta [mm]</label></div>
+    <h3>Prima risposta, per stato iniziale (terzili di θ all'inizio dell'evento)</h3>
+    <div class="grid3">
+      <div class="card"><h3>15 cm</h3><div class="plot" id="g-rsp-0" style="height:300px"></div></div>
+      <div class="card"><h3>30 / 35 cm</h3><div class="plot" id="g-rsp-1" style="height:300px"></div></div>
+      <div class="card"><h3>60 cm</h3><div class="plot" id="g-rsp-2" style="height:300px"></div></div>
+    </div>
+    <h3>Dallo stato iniziale ai livelli: prima risposta, livelli umidi, picco</h3>
+    <div class="grid3">
+      <div class="card"><h3>15 cm</h3><div class="plot" id="g-mx-0" style="height:400px"></div></div>
+      <div class="card"><h3>30 / 35 cm</h3><div class="plot" id="g-mx-1" style="height:400px"></div></div>
+      <div class="card"><h3>60 cm</h3><div class="plot" id="g-mx-2" style="height:400px"></div></div>
+    </div>
+    <h3>Qualsiasi valore di θ come obiettivo: % di eventi in cui θ arriva almeno a quel valore (ore e pioggia: eventi partiti sotto)</h3>
+    <div class="grid3">
+      <div class="card"><h3>15 cm</h3><div class="plot" id="g-cv-0" style="height:340px"></div></div>
+      <div class="card"><h3>30 / 35 cm</h3><div class="plot" id="g-cv-1" style="height:340px"></div></div>
+      <div class="card"><h3>60 cm</h3><div class="plot" id="g-cv-2" style="height:340px"></div></div>
+    </div>
+    <p id="g-rspTxt" style="max-width:95ch"></p>
     <div class="grid2">
       <div class="card"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between"><h3>Modello: pioggia costante, ore per arrivare a θ*</h3>
         <label class="muted" style="font-size:.85rem">stato iniziale <select id="g-synSel"></select></label></div><div class="plot" id="g-synPlot" style="height:400px"></div></div>
