@@ -127,6 +127,17 @@
       if (tot > 0) for (let i = 0; i < nn; i++) bz[i] /= tot; }
     const feddes = hh => hh > F4[0] ? 0 : hh > F4[1] ? (F4[0] - hh) / (F4[0] - F4[1]) : hh >= F4[2] ? 1 : hh > F4[3] ? (hh - F4[3]) / (F4[2] - F4[3]) : 0;
     const Sk = new Float64Array(nn); // sink at current iterate [1/h]
+    // Optional lateral (downslope) drainage of near-saturated water, e.g. water perched above a capillary barrier on the
+    // slope: S_lat(h) = lat_per_h * min(1, exp(h / lat_h_cm)) [1/h], only between lat_zTop_cm and lat_zBot_cm. Off when absent.
+    const LAT = cfg.latDrain || null, SL = new Float64Array(nn);
+    if (LAT && !(LAT.lat_per_h > 0 && LAT.lat_h_cm > 0 && LAT.lat_zBot_cm > LAT.lat_zTop_cm)) throw new Error('bad latDrain');
+    // Optional bypass (preferential) flow: a source P_by[hour] [cm/h] spread uniformly over by_zTop_cm..by_zBot_cm,
+    // i.e. rain that skips the matrix above (the caller removes it from the surface input). Off when absent.
+    const BY = cfg.bypass || null, byOn = new Uint8Array(nn); let byW = 0;
+    if (BY) { if (!(BY.by_zBot_cm > BY.by_zTop_cm && Array.isArray(BY.P_cm_h))) throw new Error('bad bypass');
+      for (let i = 0; i < nn; i++) { const z = i * dz; if (z >= BY.by_zTop_cm && z <= BY.by_zBot_cm) { byOn[i] = 1; byW += (i === 0 || i === N ? dz / 2 : dz); } } }
+    let byNow = 0;
+    const latOn = new Uint8Array(nn); if (LAT) for (let i = 0; i < nn; i++) { const z = i * dz; latOn[i] = z >= LAT.lat_zTop_cm && z <= LAT.lat_zBot_cm ? 1 : 0; }
     let TpNow = 0;                   // potential transpiration of the current hour [cm/h]
     const outIdx = cfg.outDepths_cm.map(d => { const i = Math.round(d / dz); if (Math.abs(i * dz - d) > 1e-9) throw new Error('output depth not on grid'); return i; });
     const nH = forcing.P_mm.length;
@@ -154,7 +165,7 @@
     const out = {}, outH = {}; cfg.outDepths_cm.forEach(z => { out[z] = new Float64Array(nH); outH[z] = new Float64Array(nH); });
     const qTopH = new Float64Array(nH), runoffH = new Float64Array(nH), drainH = new Float64Array(nH);
     const transpH = new Float64Array(nH), evapH = new Float64Array(nH), latH = new Float64Array(nH);   // latH: downslope flow [cm2 per cm width] in each hour
-    let cumInf = 0, cumDrain = 0, cumRunoff = 0, cumT = 0, cumE = 0, cumLat = 0, steps = 0, iters = 0;
+    let cumInf = 0, cumDrain = 0, cumRunoff = 0, cumT = 0, cumE = 0, cumLat = 0, cumLo = 0, steps = 0, iters = 0;
     const profSet = new Set(cfg.profileHours), profiles = {};
     for (const ph of cfg.profileHours) if (!(Number.isInteger(ph) && ph >= 0 && ph < nH)) throw new Error('profile hour outside the run: ' + ph);
     let dt = Math.min(cfg.dtMax_h, 0.1), lastMode = 'flux';
@@ -179,25 +190,27 @@
         }
         for (let i = 0; i < N; i++) Kh[i] = 0.5 * (K[i] + K[i + 1]) / c2;
         for (let i = 0; i < nn; i++) Sk[i] = TpNow > 0 && bz[i] > 0 ? feddes(hk[i]) * bz[i] * TpNow : 0;  // lagged (Picard)
+        if (LAT) for (let i = 0; i < nn; i++) SL[i] = latOn[i] ? LAT.lat_per_h * Math.min(1, Math.exp(hk[i] / LAT.lat_h_cm)) : 0;
+        if (BY) for (let i = 0; i < nn; i++) SL[i] = (LAT && latOn[i] ? SL[i] : 0) - (byOn[i] ? byNow / byW : 0);   // negative sink = source [1/h]
         // interior
         for (let i = 1; i < N; i++) {
           const Km = Kh[i - 1], Kp = Kh[i];
           a[i] = -Km / (dz * dz); c[i] = -Kp / (dz * dz);
           b[i] = C[i] / dtS + (Km + Kp) / (dz * dz);
-          d[i] = C[i] * hk[i] / dtS - (thk[i] - thOld[i]) / dtS - G * (Kp - Km) / dz - Sk[i];
+          d[i] = C[i] * hk[i] / dtS - (thk[i] - thOld[i]) / dtS - G * (Kp - Km) / dz - Sk[i] - SL[i];
         }
         // top
         if (mode === 'flux') {
           const w = dz / 2;
           a[0] = 0; c[0] = -Kh[0] / dz;
           b[0] = w * C[0] / dtS + Kh[0] / dz;
-          d[0] = qTop - G * Kh[0] + w * (C[0] * hk[0] - (thk[0] - thOld[0])) / dtS - w * Sk[0];
+          d[0] = qTop - G * Kh[0] + w * (C[0] * hk[0] - (thk[0] - thOld[0])) / dtS - w * Sk[0] - w * SL[0];
         } else { a[0] = 0; b[0] = 1; c[0] = 0; d[0] = hTop; }
         // bottom: free drainage
         { const w = dz / 2, Km = Kh[N - 1];
           a[N] = -Km / dz; c[N] = 0;
           b[N] = w * C[N] / dtS + Km / dz;
-          d[N] = G * Km - K[N] + w * (C[N] * hk[N] - (thk[N] - thOld[N])) / dtS - w * Sk[N]; }   // base flux = G * K_N / c2 = K_N
+          d[N] = G * Km - K[N] + w * (C[N] * hk[N] - (thk[N] - thOld[N])) / dtS - w * Sk[N] - w * SL[N]; }   // base flux = G * K_N / c2 = K_N
         tridiag(a, b, c, d, hNew, nn);
         // converged when the water content stops changing at every node (mass-based criterion:
         // the Celia scheme is mass-conservative only to the extent that theta(h^{k+1}) - theta(h^k) -> 0)
@@ -215,12 +228,13 @@
     }
 
     for (let hr = 0; hr < nH; hr++) {
+      if (BY) byNow = BY.P_cm_h[hr] || 0;
       const qP = cfg.throughfall * forcing.P_mm[hr] / 10;                 // cm/h reaching the soil
       const pet = cfg.eFactor * forcing.PE_mm[hr] / 10;                   // cm/h
       const qE = (1 - cfg.tFrac) * pet;                                   // potential soil evaporation
       TpNow = cfg.tFrac * pet;                                            // potential transpiration
       const qPot = qP - qE;
-      let tIn = 0, hrInf = 0, hrRun = 0, hrDrain = 0, hrT = 0, hrE = 0, hrLat = 0;
+      let tIn = 0, hrInf = 0, hrRun = 0, hrDrain = 0, hrT = 0, hrE = 0, hrLat = 0, hrLo = 0;
       while (tIn < 1 - 1e-12) {
         const dtS = Math.min(dt, 1 - tIn);
         thOld.set(th);
@@ -263,6 +277,7 @@
         if (beta > 0) { let tx = 0; for (let i = 0; i < nn; i++) tx += kOf(h[i], P[i]) * (i === 0 || i === N ? dz / 2 : dz); hrLat += tx * Math.sin(beta) * Math.cos(beta) * dtS; }  // int K sin(beta) dn, dn = dz cos(beta)
         let sT = 0; for (let i = 0; i < nn; i++) sT += Sk[i] * (i === 0 || i === N ? dz / 2 : dz);  // sink used in the accepted solve
         hrT += sT * dtS;
+        if (LAT || BY) { let sL = 0; for (let i = 0; i < nn; i++) sL += SL[i] * (i === 0 || i === N ? dz / 2 : dz); hrLo += sL * dtS; }   // lateral out minus bypass in
         hrE += (mode === 'head' && hTop !== 0 ? Math.max(0, qP - qTop) : qE) * dtS;
         tIn += dtS; steps++; iters += r.it;
         // adapt from the nominal dt (a step shortened only to hit the hour boundary must not shrink dt)
@@ -271,20 +286,20 @@
         else if (r.it > cfg.itShrink) dt = Math.max(cfg.dtMin_h, base * 0.7);
         else dt = base;
       }
-      cumInf += hrInf; cumDrain += hrDrain; cumRunoff += hrRun; cumT += hrT; cumE += hrE; cumLat += hrLat; latH[hr] = hrLat;
+      cumInf += hrInf; cumDrain += hrDrain; cumRunoff += hrRun; cumT += hrT; cumE += hrE; cumLat += hrLat; cumLo += hrLo; latH[hr] = hrLat;
       qTopH[hr] = hrInf * 10; runoffH[hr] = hrRun * 10; drainH[hr] = hrDrain * 10; transpH[hr] = hrT * 10; evapH[hr] = hrE * 10;
       for (let j = 0; j < outIdx.length; j++) { out[cfg.outDepths_cm[j]][hr] = th[outIdx[j]]; outH[cfg.outDepths_cm[j]][hr] = h[outIdx[j]]; }
       if (profSet.has(hr)) profiles[hr] = { h_cm: Array.from(h), theta: Array.from(th) };
     }
     const S1 = storage();
     // mass balance (cm): storage change must equal net surface flux - drainage - transpiration
-    const err = (S1 - S0) - (cumInf - cumDrain - cumT);
+    const err = (S1 - S0) - (cumInf - cumDrain - cumT - cumLo);   // cumLo: lateral drainage (0 when off)
     let Ptot = 0; for (let i = 0; i < nH; i++) Ptot += forcing.P_mm[i];
     return {
       theta: out, head_cm: outH, profiles, z_cm: Array.from({ length: nn }, (_, i) => i * dz),
       netSurface_mm: qTopH, runoff_mm: runoffH, drainage_mm: drainH, transp_mm: transpH, evap_mm: evapH, lateral_cm2_per_cm: latH,
       massBalance: { rain_mm: Ptot, interception_mm: (1 - cfg.throughfall) * Ptot, dS_mm: (S1 - S0) * 10, netSurface_mm: cumInf * 10,
-        drainage_mm: cumDrain * 10, runoff_mm: cumRunoff * 10, transpiration_mm: cumT * 10, evaporation_mm: cumE * 10, lateral_throughflow_m3_per_m: cumLat / 1e4,
+        drainage_mm: cumDrain * 10, runoff_mm: cumRunoff * 10, transpiration_mm: cumT * 10, lateral_out_mm: cumLo * 10, evaporation_mm: cumE * 10, lateral_throughflow_m3_per_m: cumLat / 1e4,
         error_mm: err * 10, relError: Math.abs(err) / Math.max(1e-9, Math.abs(cumInf) + Math.abs(cumDrain) + cumT) },
       stats: { steps, iters, finalH: Array.from(h) }
     };

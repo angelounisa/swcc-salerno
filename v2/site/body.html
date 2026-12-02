@@ -82,6 +82,8 @@ footer{font-size:.8rem;color:var(--muted)}
 @media (max-width:900px){.grid2{grid-template-columns:1fr}}
 #colsvg svg,#m-colsvg svg{display:block;max-width:100%;height:auto}
 #kTable th,#kTable td{white-space:normal}
+#vegview th{white-space:normal;vertical-align:bottom;min-width:70px}
+#vegview td.num{white-space:nowrap}
 </style>
 
 <div class="wrap">
@@ -93,6 +95,7 @@ footer{font-size:.8rem;color:var(--muted)}
       <button role="tab" id="tab-v" data-site="v">Vegetata · 15/35/60 cm</button>
       <button role="tab" id="tab-sim" data-site="sim">Confronto vegetata – senza vegetazione</button>
       <button role="tab" id="tab-mod" data-site="mod">Modello numerico</button>
+      <button role="tab" id="tab-veg" data-site="veg">Effetto della vegetazione</button>
     </nav>
   </header>
 
@@ -292,6 +295,64 @@ footer{font-size:.8rem;color:var(--muted)}
       <ul id="m-dryNotes"></ul>
     </section>
   </div>
+  <div id="vegview" class="stack" hidden>
+    <p class="muted" style="max-width:95ch" id="g-intro"></p>
+    <section class="notes card" style="padding:14px 16px"><h2 style="font-size:1.15rem">In sintesi</h2><ol id="g-key" style="margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px"></ol></section>
+
+    <div class="dhead"><h2>1 · Entra meno acqua?</h2><span class="muted">aumento massimo dell'invaso 0–75 cm dall'inizio della pioggia a 24 ore dopo la fine, evento per evento</span></div>
+    <div class="grid2">
+      <div class="card"><h3>Acqua accumulata contro pioggia dell'evento</h3><div class="plot" id="g-stoPlot" style="height:430px"></div></div>
+      <div class="stack" style="gap:14px;min-width:0"><div class="tablebox"><table id="g-stoTable"></table></div><p id="g-stoTxt"></p></div>
+    </div>
+
+    <div class="dhead"><h2>2 · L'ingresso è ritardato?</h2><span class="muted">pioggia caduta dall'inizio dell'evento alla prima risposta del sensore (θ sale di almeno <span id="g-onD"></span> m³/m³); eventi in cui rispondono entrambi i sensori della coppia</span></div>
+    <div class="grid2">
+      <div class="card"><h3>Pioggia necessaria per la prima risposta</h3><div class="plot" id="g-onPlot" style="height:430px"></div></div>
+      <div class="stack" style="gap:14px;min-width:0"><div class="tablebox"><table id="g-onTable"></table></div><p id="g-onTxt"></p></div>
+    </div>
+
+    <div class="dhead"><h2>3 · L'evapotraspirazione pesa così tanto?</h2><span class="muted">bilancio giornaliero dell'invaso 0–75 cm (507 giorni), velocità di perdita a parità di stato, prelievo diurno</span></div>
+    <div class="grid2">
+      <div class="card"><h3>Variazione d'invaso nei giorni di pioggia e nei giorni asciutti</h3><div class="plot" id="g-budPlot" style="height:420px"></div></div>
+      <div class="card"><h3>Prelievo diurno stimato dal gradino giorno–notte, marzo–ottobre</h3><div class="plot" id="g-upPlot" style="height:420px"></div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>Perdita giornaliera a parità di invaso assoluto</h3><div class="plot" id="g-lossAbs" style="height:380px"></div></div>
+      <div class="card"><h3>Perdita giornaliera a parità di invaso relativo</h3><div class="plot" id="g-lossRel" style="height:380px"></div></div>
+    </div>
+    <p id="g-etTxt" style="max-width:95ch"></p>
+
+    <div class="dhead"><h2>4 · L'escursione è maggiore senza vegetazione?</h2><span class="muted">θ orario sulle ore in cui entrambi i sensori della coppia hanno dati; baffi dal 1° al 99° percentile</span></div>
+    <div class="grid2">
+      <div class="card"><h3>Distribuzione di θ per profondità</h3><div class="plot" id="g-rangePlot" style="height:420px"></div></div>
+      <div class="stack" style="gap:14px;min-width:0"><div class="tablebox"><table id="g-rangeTable"></table></div><p id="g-rangeTxt"></p></div>
+    </div>
+
+    <div class="dhead"><h2>5 · Quanto tempo per arrivare vicino alla saturazione?</h2><span class="muted" id="g-satDef"></span></div>
+    <div class="grid3">
+      <div class="card"><h3>15 / 15 cm</h3><div class="plot" id="g-sat-0" style="height:330px"></div></div>
+      <div class="card"><h3>30 / 35 cm</h3><div class="plot" id="g-sat-1" style="height:330px"></div></div>
+      <div class="card"><h3>60 / 60 cm</h3><div class="plot" id="g-sat-2" style="height:330px"></div></div>
+    </div>
+    <div class="tablebox"><table id="g-satTable"></table></div>
+    <div class="grid2">
+      <div class="card"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between"><h3>Modello: pioggia costante, ore per arrivare a θ*</h3>
+        <label class="muted" style="font-size:.85rem">stato iniziale <select id="g-synSel"></select></label></div><div class="plot" id="g-synPlot" style="height:400px"></div></div>
+      <div class="stack" style="gap:14px;min-width:0"><div class="tablebox"><table id="g-synTable"></table></div><p id="g-satTxt"></p></div>
+    </div>
+
+    <div class="dhead"><h2>6 · Esperimento numerico: solo intercettazione</h2><span class="muted">terreno del disboscato calibrato sugli eventi (M7), stesso stato iniziale, pioggia lorda oppure pioggia dopo un serbatoio di chioma di capacità C</span></div>
+    <div class="grid2">
+      <div class="card"><h3>Acqua accumulata negli eventi, rispetto alla pioggia lorda</h3><div class="plot" id="g-mC" style="height:360px"></div></div>
+      <div class="card"><h3>Pioggia in più per la prima risposta a 15 cm</h3><div class="plot" id="g-mOn" style="height:360px"></div></div>
+    </div>
+    <div class="tablebox"><table id="g-mTable"></table></div>
+    <div class="card"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between"><h3>Evento: misure nelle due parcelle e modello con e senza chioma</h3>
+      <label class="muted" style="font-size:.85rem">evento <select id="g-exSel"></select></label></div><div class="plot" id="g-exPlot" style="height:640px"></div></div>
+    <p id="g-mTxt" style="max-width:95ch"></p>
+
+    <section class="notes"><h2>Note e limiti</h2><ul id="g-notes" style="margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:8px"></ul></section>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
@@ -300,6 +361,7 @@ footer{font-size:.8rem;color:var(--muted)}
 <script>window.SIM2 = /*SIM2*/null;</script>
 <script>window.EXP = /*EXP*/null;</script>
 <script>window.EVT = /*EVT*/null;</script>
+<script>window.VEG = /*VEG*/null;</script>
 <script>
 (function(){
 const ALL = DATA; let D, depths, C, t0, t1, tickvals, ticktext, SITE;
@@ -486,18 +548,19 @@ function render(){
 }
 document.getElementById('showU').addEventListener('change',render);
 document.getElementById('showFit').addEventListener('change',render);
-const rerenderAll=()=>{ render(); window.SimView && window.SimView.redraw(); window.ModView && !document.getElementById('m-simview').hidden && window.ModView.redraw(); };
+const rerenderAll=()=>{ render(); window.SimView && window.SimView.redraw(); window.ModView && !document.getElementById('m-simview').hidden && window.ModView.redraw(); window.VegView && !document.getElementById('vegview').hidden && window.VegView.redraw(); };
 const mq=window.matchMedia('(prefers-color-scheme: dark)'); mq.addEventListener&&mq.addEventListener('change',rerenderAll);
 new MutationObserver(rerenderAll).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 const KEY={nv:'NV',v:'V'};
 function show(id){
-  const isSim = id==='sim', isMod = id==='mod';
-  document.getElementById('analysis').hidden = isSim || isMod;
+  const isSim = id==='sim', isMod = id==='mod', isVeg = id==='veg';
+  document.getElementById('analysis').hidden = isSim || isMod || isVeg;
   document.getElementById('simview').hidden = !isSim;
   document.getElementById('m-simview').hidden = !isMod;
-  if (isSim || isMod) {
+  document.getElementById('vegview').hidden = !isVeg;
+  if (isSim || isMod || isVeg) {
     document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected', String(b.dataset.site===id)));
-    (isSim ? window.SimView : window.ModView).activate(); return;
+    (isSim ? window.SimView : isMod ? window.ModView : window.VegView).activate(); return;
   }
   if(!KEY[id]) id='nv';
   SITE=id; D=ALL[KEY[id]]; depths=Object.keys(D.depths);

@@ -19,10 +19,12 @@ function windows() {
 const seObs = (s, k, th) => { const p = L[s].fits.sensors[k]; return (th - p.theta_r) / (p.theta_s - p.theta_r); };
 function soil(fA, log10K, g, mac) {    // fits object for buildConfig: layer curves alpha_w, theta_s_w; K multiplier relative to the drying calibration
   // mac (optional, bimodal variant): { gM: {A1, A2} macropore capacity in drying-Se units, alpha2 [1/kPa], n2 }
-  if (!(fA >= 1) || !(g >= 1)) throw new Error('fA and g must be >= 1');
+  // g: one factor for both layers, or { A1, A2 } per layer (v2: the 15 cm sensor reaches Se_d ~ 4, A2 much less)
+  const gL = typeof g === 'number' ? { A1: g, A2: g } : g;
+  if (!(fA >= 1) || !(gL.A1 >= 1) || !(gL.A2 >= 1)) throw new Error('fA and g must be >= 1');
   const dry = JSON.parse(JSON.stringify(L.NV.fits)), f = JSON.parse(JSON.stringify(L.NV.fits));
-  for (const k of ['A1', 'A2']) { f[k].alpha *= fA; f[k].theta_s = f[k].theta_r + g * (dry[k].theta_s - dry[k].theta_r);
-    if (mac) { if (!(mac.gM[k] > 0)) throw new Error('missing macropore capacity for ' + k);
+  for (const k of ['A1', 'A2']) { f[k].alpha *= fA; f[k].theta_s = f[k].theta_r + gL[k] * (dry[k].theta_s - dry[k].theta_r);
+    if (mac && mac.gM[k] !== 0) { if (!(mac.gM[k] > 0)) throw new Error('missing macropore capacity for ' + k);   // 0 = no macropore domain in that layer
       Object.assign(f[k], { dts_macro: mac.gM[k] * (dry[k].theta_s - dry[k].theta_r), alpha2: mac.alpha2, n2: mac.n2 }); } }
   return { fits: f, dry, log10K, fA, g, mac: mac || null };
 }
@@ -42,7 +44,29 @@ function suctionOf(q, th) {            // inverse by bisection in log s; s in [S
 function model(site, sl, extra) {      // column of the plot (vegetation of the plot), soil sl, outputs at the sensor depths
   const M = JSON.parse(JSON.stringify(L[site].M)); M.eFactor = R2.params[site].eFactor;
   M.zones.forEach(z => { z.Ks_cm_h *= Math.pow(10, R2.params.NV.log10_kmult + sl.log10K); if (z.name === 'A1' && KMAC_A1 != null) z.Kmac_cm_h = KMAC_A1; });
-  M.outDepths_cm = Object.keys(F[site].obs).map(Number); M.profileHours = []; Object.assign(M, extra || {}); return M;
+  M.outDepths_cm = Object.keys(F[site].obs).map(Number); M.profileHours = [];
+  const ex = Object.assign({}, extra || {}), B = ex.barrier; delete ex.barrier; delete ex.icTop; delete ex.bypass;
+  if (ex.kmac) {   // macropore conductivity per zone [cm/h] and its decay head [cm] (dual-porosity variant)
+    if (!(ex.hmac_cm > 0)) throw new Error('kmac needs hmac_cm');
+    M.zones.forEach(z => { if (!(ex.kmac[z.name] >= 0)) throw new Error('kmac missing for ' + z.name); z.Kmac_cm_h = ex.kmac[z.name]; z.hmac_cm = ex.hmac_cm; });
+    delete ex.kmac; delete ex.hmac_cm; }
+  if (ex.splitA2) {   // A2 split at z_cm into A2 (above) and A2b (below): own retention 'A2b' (from run()) and Ks x KfacB, same macropores
+    const sp = ex.splitA2; delete ex.splitA2; const zs = [];
+    for (const z of M.zones) { if (z.name === 'A2') { if (!(sp.z_cm > z.zTop_cm && sp.z_cm < z.zBot_cm)) throw new Error('split outside A2');
+        // KfacA (optional): Ks multiplier of the upper part of A2 (A1 keeps the common K); A2b keeps Ks x KfacB of the common K
+        zs.push(Object.assign({}, z, { zBot_cm: sp.z_cm, Ks_cm_h: z.Ks_cm_h * (sp.KfacA != null ? sp.KfacA : 1) }), Object.assign({}, z, { name: 'A2b', zTop_cm: sp.z_cm, ret: 'A2b', Ks_cm_h: z.Ks_cm_h * sp.KfacB })); }
+      else zs.push(z); }
+    M.zones = zs; }
+  if (B) {   // coarse layer inside A2 (e.g. pumice under fine ash): its own retention 'B' and absolute Ks, no macropore term
+    const zs = [];
+    for (const z of M.zones) {
+      if (B.zTop_cm > z.zTop_cm && B.zBot_cm < z.zBot_cm) {
+        zs.push(Object.assign({}, z, { zBot_cm: B.zTop_cm }), { name: 'B', zTop_cm: B.zTop_cm, zBot_cm: B.zBot_cm, ret: 'B', Ks_cm_h: B.Ks_cm_h, Kmac_cm_h: 0, hmac_cm: z.hmac_cm },
+          Object.assign({}, z, { zTop_cm: B.zBot_cm }));
+      } else zs.push(z); }
+    if (zs.length !== M.zones.length + 2) throw new Error('barrier must lie inside one zone');
+    M.zones = zs; }
+  Object.assign(M, ex); return M;
 }
 function initial(site, sl, i0) {       // equivalent suction at the sensors that reproduces the measured Se on the wetting curve
   const o = {};
@@ -71,7 +95,20 @@ function forestInput(Pg, PE, C, tau) {   // gross rain -> interception store (ca
 }
 function run(site, sl, w, input, extra) {
   const s0 = initial(site, sl, w.i0); if (!s0) return null;
-  const cfg = S.buildConfig(model(site, sl, extra), sl.fits, s0);
+  if (extra && extra.icTop) {   // drier surface than the shallowest sensor: s(0) = s_top^b (kPa, s_top >= 1), linear h in between
+    const b = extra.icTop.b; if (!(b >= 1)) throw new Error('icTop.b >= 1');
+    const kTop = Object.keys(s0).map(Number).sort((x, y) => x - y)[0];
+    s0['0'] = Math.min(1e5, Math.pow(10, b * Math.log10(Math.max(1, s0[kTop])))); }
+  let fits = extra && extra.barrier ? Object.assign({}, sl.fits, { B: extra.barrier.curve }) : sl.fits;
+  if (extra && extra.splitA2) { const d = sl.dry.A2, gB = extra.splitA2.gB; if (!(gB >= 1)) throw new Error('gB');
+    fits = Object.assign({}, fits, { A2b: Object.assign({}, fits.A2, { theta_s: d.theta_r + gB * (d.theta_s - d.theta_r) }) }); }
+  const cfg = S.buildConfig(model(site, sl, extra), fits, s0);
+  if (extra && extra.bypass) {   // fraction f of the input goes directly to by_zTop..by_zBot (preferential flow); f from the caller
+    const f = extra.bypass.f; if (!(f >= 0 && f <= 1)) throw new Error('bypass f in [0,1]');
+    // iStar_mm_h (optional): only the intensity above iStar can bypass (macropore flow starts when rain exceeds the
+    // infiltrability of the dry surface); without it the fraction applies to the whole input
+    const iS = extra.bypass.iStar_mm_h, by = input.map(p => f * (iS != null ? Math.max(0, p - iS) : p));
+    if (f > 0) { cfg.bypass = { P_cm_h: by.map(v => v / 10), by_zTop_cm: extra.bypass.zTop_cm, by_zBot_cm: extra.bypass.zBot_cm }; input = input.map((p, i) => p - by[i]); } }
   return S.run(cfg, { P_mm: input, PE_mm: F.NV.PE_mm.slice(w.i0 + 1, w.i1) });
 }
 module.exports = { S, L, F, EV, CFG, windows, soil, thetaOf, suctionOf, run, score, forestInput, seObs, hix };

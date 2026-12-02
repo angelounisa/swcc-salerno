@@ -19,9 +19,11 @@ for s_ in S2['sites'].values(): assert s_['model']['slope_deg'] == CMP['stab']['
 modview = pathlib.Path('site/drying_view.js').read_text() + '\n' + pathlib.Path('site/exp_view.js').read_text() + '\n' + pathlib.Path('site/event_view.js').read_text()
 EXP = {'par': S2['params'], 'chk': json.load(open('exp/autumn_check.json'))}
 EVT = {'soil': json.load(open('exp/ev_soil_summary.json')), 'ev': json.load(open('exp/ev_summary.json'))}   # event-scale inverse analysis (model tab, section 4)    # numerical experiments not shown: the model does not reproduce wetting
+VEG = json.load(open('veg/veg_dashboard.json'))   # tab 'Effetto della vegetazione' (veg/interception.py, veg/veg_analyses.py, exp/ev_intercept.js -> veg/veg_dashboard_data.py)
+assert body.count('/*VEG*/null') == 1
 assert body.count('/*DATA*/null') == 1 and body.count('/*CMP*/null') == 1 and body.count('/*SIM2*/null') == 1 and body.count('/*EXP*/null') == 1 and body.count('/*EVT*/null') == 1
 page = (body.replace('/*DATA*/null', data).replace('/*CMP*/null', json.dumps(CMP, separators=(',', ':'), allow_nan=False))
-        .replace('/*SIM2*/null', json.dumps(S2, separators=(',', ':'), allow_nan=False)).replace('/*EXP*/null', json.dumps(EXP, separators=(',', ':'), allow_nan=False)).replace('/*EVT*/null', json.dumps(EVT, separators=(',', ':'), allow_nan=False)) + '\n' + view + '\n' + modview)
+        .replace('/*SIM2*/null', json.dumps(S2, separators=(',', ':'), allow_nan=False)).replace('/*EXP*/null', json.dumps(EXP, separators=(',', ':'), allow_nan=False)).replace('/*EVT*/null', json.dumps(EVT, separators=(',', ':'), allow_nan=False)).replace('/*VEG*/null', json.dumps(VEG, separators=(',', ':'), allow_nan=False, ensure_ascii=False)) + '\n' + view + '\n' + modview + '\n' + pathlib.Path('site/veg_view.js').read_text())
 pathlib.Path('site/artifact.html').write_text(page)
 repo = pathlib.Path('repo'); (repo / 'docs').mkdir(parents=True, exist_ok=True)
 head_end = page.index('</style>') + len('</style>')
@@ -40,7 +42,10 @@ for fn in ['analysis.py', 'calibrate_theta.py', 'swcc_main.py', 'kfield.py', 'co
 shutil.copy('cal/theta_calibration.json', repo / 'theta_calibration.json')
 for fn in ['load_new.py', 'offsets.py', 'remap.py', 'rainlag.py', 'make_inputs.py', 'offsets_NV.csv', 'offsets_V.csv']: (repo / 'inputs').mkdir(exist_ok=True); shutil.copy('inputs/' + fn, repo / 'inputs' / fn)
 for fn in ['results_NV.json', 'results_V.json']: shutil.copy(fn, repo / 'docs' / fn)
-for fn in ['body.html', 'compare_view.js', 'drying_view.js', 'exp_view.js', 'event_view.js']: shutil.copy('site/' + fn, repo / 'site' / fn)     # drying_view.js: page of the model results, not built
+for fn in ['body.html', 'compare_view.js', 'drying_view.js', 'exp_view.js', 'event_view.js', 'veg_view.js']: shutil.copy('site/' + fn, repo / 'site' / fn)
+(repo / 'veg').mkdir(exist_ok=True)
+for fn in ['veg/interception.py', 'veg/interception.json', 'veg/veg_analyses.py', 'veg/veg.json', 'veg/veg_figs.py', 'veg/veg_dashboard_data.py', 'veg/veg_dashboard.json']: shutil.copy(fn, repo / fn)
+for fn in ['ev_intercept.js', 'ev_intercept.json', 'ev_dual.js', 'evt_joint.json']: shutil.copy('exp/' + fn, repo / 'exp' / fn)     # drying_view.js: page of the model results, not built
 for fn in ['solver.js', 'prep_forcing2.py', 'calib_dry2.js', 'final4.js', 'run3.js', 'build_models.py', 'save_baseline.py', 'test_slope.js', 'excess.js', 'excess.json',
            'baseline_vertical.json', 'infil_events.py', 'model_NV.json', 'model_V.json', 'fits_main.json', 'calibdry2_NV.json', 'calibdry2_V.json',
            'infiltration_events.json', 'forcing_NV.json', 'forcing_V.json', 'sim2_results.json']:
