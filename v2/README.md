@@ -23,3 +23,8 @@ Dashboard: `docs/v2/index.html` (GitHub Pages: /swcc-salerno/v2/).
   densità di θ orario (tutto il periodo, nucleo di 0,008 m³/m³) fra il livello secco estivo e il primo livello umido. Date e pioggia dei passaggi
   di stato (persistenza 7 giorni), stato delle due parcelle all'inizio degli eventi, % di eventi, pioggia e ore per arrivare a prima risposta,
   uscita dal secco, livello umido principale e picco, partendo secco o umido.
+## Video riassuntivo
+
+`docs/v2/video/video_vegetazione.mp4` (1920×1080, 30 fps, circa 10 minuti), pagina `docs/v2/video.html`.
+Prodotto da `v2/video/make_video.py` a partire da `v2/veg/veg_dashboard.json`: 14 scene con grafici animati e commenti
+(metodo e risultati). Comando: `python make_video.py ../veg/veg_dashboard.json out render`.

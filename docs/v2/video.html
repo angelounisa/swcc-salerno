@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video: effetto della vegetazione</title>
+<style>
+:root{--bg:#f7f5f0;--fg:#1d1d1b;--muted:#6b6b66;--line:#d8d3c8;--link:#2563a8}
+@media (prefers-color-scheme: dark){:root{--bg:#161614;--fg:#ecebe6;--muted:#a3a29b;--line:#34332f;--link:#8bb7ef}}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1200px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:1.7rem;margin:0 0 6px}
+p{margin:6px 0 14px;color:var(--muted);max-width:90ch}
+video{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#000;display:block}
+a{color:var(--link)}
+ol{color:var(--muted);padding-left:1.3em}
+</style>
+</head>
+<body>
+<main>
+  <h1>Il bosco e l'acqua nel suolo</h1>
+  <p>Video riassuntivo delle analisi della scheda «Effetto della vegetazione»: parcella disboscata e parcella a leccio sullo stesso versante piroclastico (Salerno), febbraio 2025 – luglio 2026. Ogni scena riporta il metodo e i risultati; tutti i numeri vengono dagli stessi file della <a href="./#veg">dashboard</a>.</p>
+  <video controls preload="metadata" playsinline src="video/video_vegetazione.mp4"></video>
+  <p style="margin-top:14px">Scene:</p>
+  <ol>
+    <li>Dati e procedura</li>
+    <li>Stato secco e stato umido: una soglia per ogni sensore</li>
+    <li>Quando il suolo passa da secco a umido, e viceversa</li>
+    <li>Entra meno acqua nel suolo del bosco?</li>
+    <li>L'acqua entra più tardi?</li>
+    <li>Intercettazione o evapotraspirazione?</li>
+    <li>A parità di invaso, i due suoli si asciugano allo stesso modo</li>
+    <li>Dove si vede l'evapotraspirazione del bosco</li>
+    <li>Senza vegetazione l'escursione di θ è maggiore?</li>
+    <li>Partendo secco o umido: quanti eventi rispondono, con quanta pioggia</li>
+    <li>Solo intercettazione: stesso suolo, stessa pioggia, con e senza chioma</li>
+    <li>Pioggia intensa: quanto conta la chioma</li>
+    <li>Sintesi</li>
+  </ol>
+  <p>Codice del video: <code>v2/video/make_video.py</code> (legge <code>v2/veg/veg_dashboard.json</code>).</p>
+</main>
+</body>
+</html>
