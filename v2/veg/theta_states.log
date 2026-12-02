@@ -1,0 +1,49 @@
+NV15 levels [0.111 0.132] theta_s 0.123 main 0.132 peak 0.229 sens {'0.006': ([0.109, 0.133], 0.121), '0.01': ([0.115], None)} dry share {'ott–apr': 0.06, 'mag–set': 0.8}
+    2025-05-08 21:00:00 -> secco P since 1/9 None
+    2025-09-24 01:00:00 -> umido P since 1/9 70
+    2026-04-21 23:00:00 -> secco P since 1/9 1304
+    2026-05-11 03:00:00 -> umido P since 1/9 1317
+    2026-05-27 21:00:00 -> secco P since 1/9 1348
+    secco 10 prima risposta: 8/10+0 10.5h 11mm | stato umido: 6/10+0 6.5h 13mm | livello umido principale: 6/10+0 11.0h 14mm | picco: 0/10+0 Noneh Nonemm
+    umido 32 prima risposta: 32/32+0 7.0h 8mm | stato umido: 0/0+32 Noneh Nonemm | livello umido principale: 9/9+23 12.0h 12mm | picco: 13/32+0 10.0h 22mm
+NV30 levels [0.129 0.196 0.258 0.354] theta_s 0.18 main 0.258 peak 0.387 sens {'0.006': ([0.128, 0.198, 0.234, 0.257, 0.33, 0.357], 0.179), '0.01': ([0.13, 0.194, 0.259], 0.182)} dry share {'ott–apr': 0.08, 'mag–set': 0.81}
+    2025-05-14 13:00:00 -> secco P since 1/9 None
+    2025-09-11 02:00:00 -> umido P since 1/9 9
+    2025-10-04 22:00:00 -> secco P since 1/9 95
+    2025-10-22 10:00:00 -> umido P since 1/9 146
+    2026-04-23 12:00:00 -> secco P since 1/9 1304
+    2026-05-11 19:00:00 -> umido P since 1/9 1322
+    2026-05-25 17:00:00 -> secco P since 1/9 1348
+    secco 12 prima risposta: 3/12+0 14.0h 18mm | stato umido: 3/12+0 22.0h 18mm | livello umido principale: 2/12+0 33.0h 33mm | picco: 1/12+0 57.0h 48mm
+    umido 30 prima risposta: 23/30+0 14.0h 20mm | stato umido: 0/0+30 Noneh Nonemm | livello umido principale: 9/12+18 21.0h 29mm | picco: 9/30+0 21.0h 45mm
+NV60 levels [0.171 0.248 0.3  ] theta_s 0.232 main 0.3 peak 0.345 sens {'0.006': ([0.166, 0.182, 0.222, 0.248, 0.301], 0.176), '0.01': ([0.175, 0.248, 0.299], 0.228)} dry share {'ott–apr': 0.08, 'mag–set': 0.66}
+    2025-06-14 12:00:00 -> secco P since 1/9 None
+    2025-09-11 12:00:00 -> umido P since 1/9 63
+    2025-09-21 12:00:00 -> secco P since 1/9 63
+    2025-10-24 00:00:00 -> umido P since 1/9 206
+    2026-05-30 13:00:00 -> secco P since 1/9 1348
+    secco 11 prima risposta: 2/11+0 33.5h 55mm | stato umido: 2/11+0 39.5h 70mm | livello umido principale: 0/11+0 Noneh Nonemm | picco: 0/11+0 Noneh Nonemm
+    umido 31 prima risposta: 14/31+0 23.0h 36mm | stato umido: 0/0+31 Noneh Nonemm | livello umido principale: 5/17+14 24.0h 47mm | picco: 6/31+0 30.0h 74mm
+V15 levels [0.108 0.131] theta_s 0.122 main 0.131 peak 0.156 sens {'0.006': ([0.107, 0.132], 0.121), '0.01': ([0.111], None)} dry share {'ott–apr': 0.16, 'mag–set': 0.95}
+    2025-05-12 21:00:00 -> secco P since 1/9 None
+    2025-11-03 03:00:00 -> umido P since 1/9 265
+    2026-04-20 00:00:00 -> secco P since 1/9 1301
+    secco 15 prima risposta: 4/15+0 33.0h 39mm | stato umido: 1/15+0 4.0h 26mm | livello umido principale: 1/15+0 6.0h 29mm | picco: 0/15+0 Noneh Nonemm
+    umido 23 prima risposta: 12/23+0 16.5h 22mm | stato umido: 0/0+23 Noneh Nonemm | livello umido principale: 4/9+14 10.0h 22mm | picco: 5/23+0 36.0h 47mm
+V35 levels [0.13  0.173 0.216 0.257] theta_s 0.16 main 0.216 peak 0.326 sens {'0.006': ([0.129, 0.175, 0.217, 0.257, 0.296], 0.161), '0.01': ([0.131, 0.171, 0.215, 0.258], 0.164)} dry share {'ott–apr': 0.12, 'mag–set': 0.8}
+    2025-06-06 11:00:00 -> secco P since 1/9 None
+    2025-09-11 22:00:00 -> umido P since 1/9 63
+    2025-09-24 01:00:00 -> secco P since 1/9 70
+    2025-10-24 03:00:00 -> umido P since 1/9 206
+    2026-04-17 17:00:00 -> secco P since 1/9 1301
+    secco 12 prima risposta: 2/12+0 36.5h 70mm | stato umido: 2/12+0 46.0h 70mm | livello umido principale: 0/12+0 Noneh Nonemm | picco: 0/12+0 Noneh Nonemm
+    umido 30 prima risposta: 16/30+0 19.5h 29mm | stato umido: 0/0+30 Noneh Nonemm | livello umido principale: 6/13+17 20.5h 41mm | picco: 4/30+0 40.5h 76mm
+V60 levels [0.112 0.173 0.214 0.256] theta_s 0.147 main 0.173 peak 0.27 sens {'0.006': ([0.111, 0.174, 0.213, 0.255], 0.146), '0.01': ([0.113, 0.172, 0.21, 0.255], 0.147)} dry share {'ott–apr': 0.11, 'mag–set': 0.93}
+    2025-05-18 08:00:00 -> secco P since 1/9 None
+    2025-10-27 02:00:00 -> umido P since 1/9 258
+    2026-04-24 17:00:00 -> secco P since 1/9 1304
+    secco 14 prima risposta: 1/14+0 38.0h 51mm | stato umido: 1/14+0 47.0h 54mm | livello umido principale: 0/14+0 Noneh Nonemm | picco: 0/14+0 Noneh Nonemm
+    umido 28 prima risposta: 11/28+0 29.0h 39mm | stato umido: 0/0+28 Noneh Nonemm | livello umido principale: 2/7+21 29.5h 56mm | picco: 2/28+0 27.0h 84mm
+15/15 n 38 {'umido/umido': 23, 'secco/secco': 10, 'umido/secco': 5} {'secco/secco': {'n': 10, 'resp_NV': 8, 'resp_V': 1, 'n_both': 1, 'dP_med': 45.00300000000001, 'n_V_more': 1}, 'umido/umido': {'n': 23, 'resp_NV': 23, 'resp_V': 12, 'n_both': 12, 'dP_med': 12.636500000000002, 'n_V_more': 12}}
+30/35 n 42 {'umido/umido': 29, 'secco/secco': 11, 'secco/umido': 1, 'umido/secco': 1} {'secco/secco': {'n': 11, 'resp_NV': 2, 'resp_V': 2, 'n_both': 2, 'dP_med': 52.5075, 'n_V_more': 2}, 'umido/umido': {'n': 29, 'resp_NV': 23, 'resp_V': 16, 'n_both': 16, 'dP_med': 5.969000000000001, 'n_V_more': 15}}
+60/60 n 42 {'umido/umido': 28, 'secco/secco': 11, 'umido/secco': 3} {'secco/secco': {'n': 11, 'resp_NV': 2, 'resp_V': 0, 'n_both': 0, 'dP_med': None, 'n_V_more': 0}, 'umido/umido': {'n': 28, 'resp_NV': 13, 'resp_V': 11, 'n_both': 11, 'dP_med': 11.683999999999997, 'n_V_more': 7}}

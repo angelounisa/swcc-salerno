@@ -19,6 +19,7 @@ Dashboard: `docs/v2/index.html` (GitHub Pages: /swcc-salerno/v2/).
 - `veg/veg_dashboard_data.py` raccoglie i risultati in `veg/veg_dashboard.json`, letto da `site/veg_view.js`.
 - `sim/solver.js` e `exp/ev_common.js`: opzioni nuove (ritenzione bimodale, drenaggio laterale, sorgente di flusso preferenziale), tutte spente di default;
   con le opzioni spente i risultati sono identici a prima.
-- `veg/wet_clusters.py` (sezione 5 della scheda): livelli di θ nelle fasi umide (massimi della densità di θ orario da ottobre ad aprile,
-  nucleo di 0,008 m³/m³), stato iniziale per terzili di θ0, % di eventi, ore e pioggia per arrivare alla prima risposta, ai livelli e al picco;
-  curve per qualsiasi θ obiettivo.
+- `veg/theta_states.py` (sezione 5 della scheda): due stati espliciti per ogni sensore, secco (θ < θs) e umido (θ ≥ θs); θs = minimo della
+  densità di θ orario (tutto il periodo, nucleo di 0,008 m³/m³) fra il livello secco estivo e il primo livello umido. Date e pioggia dei passaggi
+  di stato (persistenza 7 giorni), stato delle due parcelle all'inizio degli eventi, % di eventi, pioggia e ore per arrivare a prima risposta,
+  uscita dal secco, livello umido principale e picco, partendo secco o umido.

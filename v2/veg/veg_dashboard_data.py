@@ -1,11 +1,12 @@
 """Bundle for the dashboard tab 'Effetto della vegetazione' (site/veg_view.js).
 Inputs: veg/interception.json (data, events), veg/veg.json (budget, loss functions, uptake), exp/ev_intercept.json (model, interception only).
-usage: python veg_dashboard_data.py interception.json veg.json ev_intercept.json wet_clusters.json out.json
+usage: python veg_dashboard_data.py interception.json veg.json ev_intercept.json theta_states.json out.json
 """
 import json, sys
 import numpy as np
 
-CFG = {'C_example_mm': 15, 'boot': 2000, 'seed': 20261202, 'pairs_model': [['15', '15'], ['30', '35'], ['60', '60']]}
+CFG = {'synthetic_states': {'fine estate (asciutto)': 'secco, 8/9/2025', 'inverno (umido)': 'umido, 22/12/2025'},   # model initial states shown, renamed by the state of theta (theta_states.py)
+       'C_example_mm': 15, 'boot': 2000, 'seed': 20261202, 'pairs_model': [['15', '15'], ['30', '35'], ['60', '60']]}
 
 
 def r4(v): return None if v is None else round(float(v), 4)
@@ -62,8 +63,8 @@ def main(fI, fV, fE, fW, out):
          'theta_star': I['theta_star'], 'events': evs, 'pairs': I['pairs'], 'onset_sensitivity': I['onset_sensitivity'], 'storage_gain': I['storage_gain'],
          'ranges': I['ranges'], 'near_sat': I['near_sat'],
          'budget': V['decomposition'], 'loss_abs': V['loss_absolute'], 'loss_rel': V['loss_function'], 'storage_range_mm': V['storage_range_mm'], 'uptake': up,
-         'clusters': WC,
-         'model': {'M7': E['M7'], 'summary': summ, 'obs': obs, 'synthetic': E['synthetic'], 'examples': examples, 'C_example': CFG['C_example_mm']}}
+         'states': WC,
+         'model': {'M7': E['M7'], 'summary': summ, 'obs': obs, 'synthetic': [dict(r, state=CFG['synthetic_states'][r['state']]) for r in E['synthetic'] if r['state'] in CFG['synthetic_states']], 'examples': examples, 'C_example': CFG['C_example_mm']}}
     json.dump(O, open(out, 'w'), ensure_ascii=False, allow_nan=False, separators=(',', ':'))
     print('obs', {k: (round(v, 3) if isinstance(v, float) else v) for k, v in obs.items()})
     for s in summ: print(s)
